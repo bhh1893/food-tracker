@@ -4,17 +4,19 @@ status: accepted
 
 # Meal Photo bytes travel through `api` both ways, never by presigned URL
 
-Every Meal Photo upload and download goes phone -> Cloudflare -> tunnel -> Envoy -> oauth2-proxy -> `api` -> Garage, so each byte passes the session check, the ownership check and the per-User rate limits (ADR 0027). Garage stays off every network a phone can reach. Decided in [Upload and download path for Meal Photos](https://github.com/bhh1893/health-tracker/issues/297), on the map [Health Tracker v1: Meal Photos](https://github.com/bhh1893/health-tracker/issues/292). Builds on ADR 0036. Facts behind it: [edge limits and caching research](https://github.com/bhh1893/health-tracker/blob/research/edge-limits-and-caching/docs/research/edge-limits-and-caching.md).
+Every Meal Photo upload and download goes phone -> Cloudflare -> tunnel -> Envoy -> oauth2-proxy -> `api` -> Google Drive, so each byte passes the session check, the ownership check and the per-User rate limits (ADR 0027). No phone ever talks to the store directly. Decided in [Upload and download path for Meal Photos](https://github.com/bhh1893/health-tracker/issues/297), on the map [Health Tracker v1: Meal Photos](https://github.com/bhh1893/health-tracker/issues/292). Builds on ADR 0046 (ADR 0036 when written). Facts behind it: [edge limits and caching research](https://github.com/bhh1893/health-tracker/blob/research/edge-limits-and-caching/docs/research/edge-limits-and-caching.md).
+
+**Amended by ADR 0046:** the store is Google Drive, not Garage. `boto3` and the egress rule to Garage are replaced below. The considered options were weighed against Garage; the reasons for proxying through `api` hold for Drive too, since Drive files are private to the owner's account.
 
 ## Shape
 
 - **Upload: one photo per request, raw body.** The body is the image bytes alone (`Content-Type: image/jpeg`), not `multipart/form-data`. `api` reads it into memory while counting bytes, since cloudflared sends chunked bodies that may carry no `Content-Length`, and answers `413` once the count passes the per-photo cap. The cap's value comes from [Meal Photo limits, quotas and threat model](https://github.com/bhh1893/health-tracker/issues/300). The client sends several photos as separate requests, at most 2 at a time, each with its own progress and ✕/retry.
 - **Retries are safe.** The client picks each photo's UUID and uploads with `PUT`. A repeat with the same ID returns the photo already stored and never makes a second one. The exact URL and status codes belong to [Meal Photo data model, API and deletes](https://github.com/bhh1893/health-tracker/issues/299).
-- **Download: streamed by `api`.** `GET` checks the session and ownership. Someone else's photo gets `404` "Missing, or not yours", as Meals do. `api` streams the object from Garage instead of loading it whole.
+- **Download: streamed by `api`.** `GET` checks the session and ownership. Someone else's photo gets `404` "Missing, or not yours", as Meals do. `api` streams the file from Drive (`files.get?alt=media`) instead of loading it whole.
 - **Never in Cloudflare's cache.** Photo URLs have no file extension, so Cloudflare's by-extension default does not apply. Responses carry `Cache-Control: private, max-age=31536000, immutable`: Cloudflare must not store them, and the phone's browser may keep them, because a photo ID's bytes never change (replacing a photo makes a new ID). A Terraform Cache Rule bypasses the cache for `/api/*` as a second layer. A thumbnail, if [Processing a Meal Photo](https://github.com/bhh1893/health-tracker/issues/298) adds one, follows the same rules.
-- **S3 client: `boto3`,** with endpoint, bucket and key from env vars. If Garage rejects its default request checksums, `request_checksum_calculation="when_required"` goes in config, with no code branch per provider.
+- **Drive client: `httpx`** inside the `photo_store` adapter, with the folder ID, client ID and token from env vars (ADR 0046). Each Drive call has an 8 s timeout, and a timeout, a Drive `5xx` or a rate-limit answer becomes `503`.
 - **Timeouts unchanged.** Envoy's 15 s route timeout starts after the body has fully arrived, so it bounds processing plus the response. oauth2-proxy's 30 s and Cloudflare's limits stay at their defaults. An HTTPRoute `timeouts.request` is the fix if measurement says otherwise.
-- **`api` -> Garage is plain HTTP on the host-only network,** the same hop `cnpg-backup` uses (ADR 0011). SigV4 stops forgery and replay, but someone on that network could read the bytes. `api` gets a CiliumNetworkPolicy egress rule to exactly Garage's host and port. The exposure goes to the threat-model ticket. Cloud S3 endpoints are HTTPS, so a move closes it with a URL change.
+- **`api` -> Drive is HTTPS to Google.** `api` gets a CiliumNetworkPolicy `toFQDNs` egress rule to `www.googleapis.com` and `oauth2.googleapis.com` on 443 only.
 
 ## Considered Options
 
@@ -28,5 +30,5 @@ Every Meal Photo upload and download goes phone -> Cloudflare -> tunnel -> Envoy
 ## Consequences
 
 - `api` carries every photo byte, so its 256Mi memory limit and CPU become photo-sized concerns. The per-photo cap and at most 2 parallel uploads per client bound one User. The limits ticket bounds the rest.
-- **Verify at build:** `boto3` writes to Garage 2.5 with default checksums; a full-size photo downloads on cellular inside 15 s; a slow ~20 MB upload shows whether Cloudflare's 30 s write timeout is per write or per body; `curl -I` on a photo twice never shows `cf-cache-status: HIT`.
-- A photo outage shows as `503` from `api`, and the client shows a placeholder (ADR 0036).
+- **Verify at build:** a full-size photo downloads on cellular inside 15 s; a slow ~20 MB upload shows whether Cloudflare's 30 s write timeout is per write or per body; `curl -I` on a photo twice never shows `cf-cache-status: HIT`.
+- A photo outage shows as `503` from `api`, and the client shows a placeholder (ADR 0046).

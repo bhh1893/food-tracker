@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded by ADR-0046
 ---
 
 # Meal Photo bytes live in a Garage bucket on the dev VM, written synchronously
+
+**Superseded by ADR 0046:** Meal Photos live in the owner's Google Drive, and Garage keeps only the database backups. "Visible means saved", the degradation rule and the rejection of Postgres `bytea`, a shared volume, an in-cluster store and a queue carry over; the bucket, the key, the quota and the S3 portability contract do not ([Meal Photos on Google Drive instead of Garage](https://github.com/bhh1893/health-tracker/issues/322)).
 
 Meal Photo bytes live in their own `meal-photos` bucket in the existing Garage on the dev VM (ADR 0011), reached through the S3 API with a key scoped to that bucket. Postgres holds only each photo's key and metadata. An upload succeeds only after Garage has stored the bytes, and the client shows a photo only after that success. Decided in [Where Meal Photo bytes live](https://github.com/bhh1893/health-tracker/issues/296), on the map [Health Tracker v1: Meal Photos](https://github.com/bhh1893/health-tracker/issues/292). It amends ADR 0009 and ADR 0011.
 

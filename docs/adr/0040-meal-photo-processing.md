@@ -6,6 +6,8 @@ status: accepted
 
 Each Meal Photo is stored as three objects: the **original** exactly as the picker handed it over, a **full view** and a **thumbnail**. The phone uploads two of them, the original and a JPEG it made itself. `api` never trusts that JPEG: it decodes it under strict limits and re-encodes both views from its pixels, carrying no metadata over. `api` never opens the original. It stores it as an archive copy and never serves it. Decided in [Processing a Meal Photo: resize, re-encode, strip metadata](https://github.com/bhh1893/health-tracker/issues/298), on the map [Health Tracker v1: Meal Photos](https://github.com/bhh1893/health-tracker/issues/292). Builds on ADR 0036, 0037, 0038 and 0039. Facts behind it: [phone photos in the browser research](https://github.com/bhh1893/health-tracker/blob/research/phone-photos-in-browser/docs/research/phone-photos-in-browser.md).
 
+**Amended by ADR 0046:** the three objects live in the owner's Google Drive, not Garage, and there is no host copy. Their file IDs are stored on the row, and the original is found by name before the row exists. The edits are inline below; processing itself is unchanged.
+
 ## Context
 
 - `api` has a 256Mi memory limit (ADR 0037). Decoded at 4 bytes per pixel, a 24 MP iPhone photo is about 98 MB and a 48 MP one about 195 MB. Two at once would get the pod OOM-killed.
@@ -17,7 +19,7 @@ Each Meal Photo is stored as three objects: the **original** exactly as the pick
 - **Original:** the file exactly as picked, HEIC or JPEG. It is write-only from the app's point of view:
   - `api` checks the byte cap and the file signature (the first bytes) against an allowlist of HEIC/HEIF and JPEG.
   - `api` never decodes it and has no route that serves it.
-  - Getting one back is an operator action from Garage or the host copy (ADR 0039).
+  - Getting one back is an operator action: open it in the owner's Drive folder (ADR 0046).
   - Any EXIF inside it survives, including GPS if the User turned location on in the picker. That is acceptable because no route serves it.
 - **Full view:** JPEG, 2048 px on the long edge, quality 85. **Thumbnail:** JPEG, 512 px on the long edge. [Meal Photos in the Meals window](https://github.com/bhh1893/health-tracker/issues/302) may tune the thumbnail size. Both come from the same decoded pixels, so a thumbnail never differs from its full view.
 - **All or nothing:** a photo exists, and shows as saved, only when all three objects are stored.
@@ -41,14 +43,14 @@ Each Meal Photo is stored as three objects: the **original** exactly as the pick
   Each request has its own byte cap, and the limits ticket sets both.
 - **Bytes first still holds:**
   1. Step 1 puts the original. It writes no row.
-  2. Step 2 checks that the original exists in Garage (`409 photo-original-missing` if not, and the client sends it again), decodes and re-encodes, and puts the full view and thumbnail.
+  2. Step 2 finds the original in Drive by its name, `<photo_id>-original` (`409 photo-original-missing` if none, and the client sends it again), decodes and re-encodes, and puts the full view and thumbnail.
   3. Step 2 then inserts the row under ADR 0038's lock.
 
   Abandoning at any point leaves only orphans, never a dangling row.
-- **Keys:** `{user_id}/{photo_id}/original`, `/full`, `/thumb`. They are still derived and never stored. The sweep treats every object under a photo ID with no row as an orphan.
-- **Row:** `upload_sha256` is the browser JPEG's hash, as ADR 0038 says. The row gains `original_sha256`, `original_type`, `width` and `height` (of the full view). A repeat of step 1 overwrites the original while no row exists. Once the row exists, a repeat answers `200` for the same hash and `409 photo-id-taken` for a different one.
+- **Files:** `<photo_id>-original`, `<photo_id>-view.jpg` and `<photo_id>-thumb.jpg` in the Drive folder. The row stores their three Drive file IDs. The sweep treats every file whose ID is on no row as an orphan (ADR 0046).
+- **Row:** `upload_sha256` is the browser JPEG's hash, as ADR 0038 says. The row gains `original_sha256`, `original_type`, `width` and `height` (of the full view). A repeat of step 1 adds a second original with the same name while no row exists; step 2 takes the newest, and the sweep trashes the other. Once the row exists, a repeat answers `200` for the same hash and `409 photo-id-taken` for a different one.
 - **Reads:** `GET .../photos/{photo_id}` serves the full view, and `GET .../photos/{photo_id}/thumb` serves the thumbnail, with the same `404` and `Cache-Control` rules (ADR 0037). Each Meal's additive `photos` entries gain `thumb_url`. Nothing serves the original.
-- **Restore (ADR 0039):** a row counts as dangling if any of its three objects is missing everywhere. The 100-object sweep brake now trips at about 33 photos.
+- **Restore (ADR 0046):** a row counts as dangling if any of its three files is gone from Drive and its trash. The 100-file sweep brake trips at about 33 photos.
 
 ## Considered Options
 
@@ -64,9 +66,9 @@ Each Meal Photo is stored as three objects: the **original** exactly as the pick
 
 ## Consequences
 
-- Storage is about 10x the views alone: a HEIC original runs about 3-5 MB against about 0.5 MB for the views. The Garage quota, the per-request caps and the host copy's disk (ADR 0039) are for the limits ticket.
-- The host copy (ADR 0039) now also holds every User's originals, with any GPS in them, unencrypted on the owner's PC. It is an input to the threat model.
-- The archive is only as good as the host copy. It survives losing the dev VM, not losing the PC.
+- Storage is about 10x the views alone: a HEIC original runs about 3-5 MB against about 0.5 MB for the views. The storage cap and the per-request caps are in ADR 0043 and ADR 0046.
+- The owner's Drive holds every User's originals, with any GPS in them. Google encrypts them at rest with its own keys, and the owner can open them. It is an input to the threat model.
+- The archive is only as good as the owner's Google account. It survives losing the PC, not losing the account.
 - Uploading a 10-photo Meal on cellular sends roughly 40 MB more than the views alone would.
 - **Verify at build:**
   - On the owner's iPhone, does `accept="image/*"` return HEIC?

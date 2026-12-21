@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded by ADR-0046
 ---
 
 # Meal Photos are copied hourly to the Windows host and put back after Postgres on restore
+
+**Superseded by ADR 0046:** Drive is the only copy and its 30-day trash is the undo, so the host copy, the scheduled task, the `photo-backup` key, `restore-photos.ps1` and `backup-status`'s photo check are gone. "Postgres decides which photos exist", suspending the sweep during `restore-data`, and the 100-object brake carry over; the restore step untrashes files instead of copying them back ([Meal Photos on Google Drive instead of Garage](https://github.com/bhh1893/health-tracker/issues/322)).
 
 The Windows host pulls the `meal-photos` bucket into a local folder every hour with `rclone sync`, through a read-only Garage key. Photos it would delete are kept for 8 days. On any restore, Postgres decides which photos exist: Postgres is restored first, then missing bytes are copied back from the host, then rows whose bytes exist nowhere are deleted, and only then does the orphan sweep resume. Decided in [Backing up and restoring Meal Photos](https://github.com/bhh1893/health-tracker/issues/301), on the map [Health Tracker v1: Meal Photos](https://github.com/bhh1893/health-tracker/issues/292). Builds on ADR 0011, ADR 0036 and ADR 0038.
 
