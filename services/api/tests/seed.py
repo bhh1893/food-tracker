@@ -29,21 +29,15 @@ from health_api.identity import SEEDED_USER_ID
 RANDOM_SEED = 63
 FIRST_DAY = date(2023, 1, 1)
 
-# One real user's rates (ADR 0012): about 1,100 Meals and 7,000 Sets a year.
+# One real user's rates (ADR 0012): about 1,100 Meals a year.
 MEAL_TIMES = (time(8, 0), time(12, 30), time(19, 0))
 RESTAURANT_SHARE = 0.1
 RESTAURANTS_PER_MEAL = (1, 2, 3)
 RESTAURANTS_PER_MEAL_WEIGHTS = (0.85, 0.1, 0.05)
 FOOD_ENTRIES_PER_MEAL = (2, 5)
-TRAINING_DAY_SHARE = 4 / 7
-EXERCISES_PER_SESSION = 8
-SETS_PER_EXERCISE = (4, 7)
-WORKOUT_START = time(17, 0)
-MINUTES_BETWEEN_SETS = 3
 
 # "Hundreds of rows" per Catalog (ADR 0012).
 FOODS_PER_USER = 200
-EXERCISES_PER_USER = 60
 RESTAURANTS_PER_USER = 30
 ARCHIVED_SHARE = 0.05
 
@@ -63,14 +57,6 @@ FOOD_BASES = (
     "lentils", "apple", "banana", "berries", "yogurt", "cheese", "milk", "almonds", "peanuts",
     "avocado", "butter",
 )
-EXERCISE_STYLES = (
-    "barbell", "dumbbell", "cable", "machine", "kettlebell", "incline", "decline", "seated",
-    "standing", "single-arm",
-)
-EXERCISE_BASES = (
-    "squat", "deadlift", "lunge", "row", "press", "curl", "raise", "fly", "pulldown", "extension",
-    "shrug", "crunch", "pullover", "dip", "thruster",
-)
 RESTAURANT_STYLES = (
     "golden", "blue", "lucky", "royal", "corner", "urban", "happy", "little", "grand", "sunny",
     "old", "new", "red", "green", "silver",
@@ -83,7 +69,6 @@ RESTAURANT_BASES = (
 # random stream, so adding it left every other seeded row as it was.
 RESTAURANT_CATEGORIES = {"bistro": "boba", "cafe": "coffee", "deli": "dessert"}
 FOOD_NAMES = tuple(f"{style} {base}" for style in FOOD_STYLES for base in FOOD_BASES)
-EXERCISE_NAMES = tuple(f"{style} {base}" for style in EXERCISE_STYLES for base in EXERCISE_BASES)
 RESTAURANT_NAMES = tuple(
     f"{style} {base}" for style in RESTAURANT_STYLES for base in RESTAURANT_BASES
 )
@@ -92,21 +77,10 @@ RESTAURANT_NAMES = tuple(
 COLUMNS = {
     "users": ("id",),
     "foods": ("id", "user_id", "name", "archived_at"),
-    "exercises": ("id", "user_id", "name", "archived_at"),
     "restaurants": ("id", "user_id", "name", "archived_at", "category"),
     "meals": ("id", "user_id", "kind", "restaurant_id", "occurred_at", "occurred_tz", "day"),
     "meal_restaurants": ("user_id", "meal_id", "restaurant_id"),
     "food_entries": ("user_id", "meal_id", "food_id", "quantity", "unit"),
-    "exercise_entries": (
-        "id",
-        "user_id",
-        "exercise_id",
-        "reps",
-        "weight_lb",
-        "occurred_at",
-        "occurred_tz",
-        "day",
-    ),
 }
 
 type Batch = dict[str, list[tuple[Any, ...]]]
@@ -123,7 +97,6 @@ class User:
     id: UUID
     timezone: ZoneInfo
     foods: list[UUID]
-    exercises: list[UUID]
     restaurants: list[UUID]
 
 
@@ -181,28 +154,6 @@ def meal_rows(rng: Random, user: User, day: date, weights: list[float], batch: B
                 batch["food_entries"].append((user.id, meal_id, food, quantity, unit))
 
 
-def session_rows(rng: Random, user: User, day: date, weights: list[float], batch: Batch) -> None:
-    moment = datetime.combine(day, WORKOUT_START, user.timezone)
-    picked = {*rng.choices(user.exercises, cum_weights=weights, k=EXERCISES_PER_SESSION)}
-    # Sorted: a set's order is not stable between runs, and the seed must be.
-    for exercise in sorted(picked):
-        weight = rng.choice((None, *range(20, 300, 5)))
-        for _ in range(rng.randint(*SETS_PER_EXERCISE)):
-            moment += timedelta(minutes=MINUTES_BETWEEN_SETS)
-            batch["exercise_entries"].append(
-                (
-                    uuid7_at(rng, moment),
-                    user.id,
-                    exercise,
-                    rng.randint(3, 15),
-                    weight,
-                    moment,
-                    user.timezone.key,
-                    day,
-                )
-            )
-
-
 def generate(scale: Scale) -> Iterator[Batch]:
     """Yields the users and Catalogs, then one Batch per Day.
 
@@ -212,7 +163,7 @@ def generate(scale: Scale) -> Iterator[Batch]:
     """
     rng = Random(RANDOM_SEED)
     created = datetime.combine(FIRST_DAY, time(0, 0), UTC)
-    catalogs: Batch = {table: [] for table in ("users", "foods", "exercises", "restaurants")}
+    catalogs: Batch = {table: [] for table in ("users", "foods", "restaurants")}
     users: list[User] = []
     for index in range(scale.users):
         # The one user the API serves is among them, so real requests reach seeded rows.
@@ -220,39 +171,28 @@ def generate(scale: Scale) -> Iterator[Batch]:
         if index:
             catalogs["users"].append((user_id,))
         foods = catalog_rows(rng, user_id, FOOD_NAMES, FOODS_PER_USER, created)
-        exercises = catalog_rows(rng, user_id, EXERCISE_NAMES, EXERCISES_PER_USER, created)
         restaurants: list[tuple[Any, ...]] = [
             (*row, RESTAURANT_CATEGORIES.get(row[2].split()[-1], "ate_out"))
             for row in catalog_rows(rng, user_id, RESTAURANT_NAMES, RESTAURANTS_PER_USER, created)
         ]
         catalogs["foods"] += foods
-        catalogs["exercises"] += exercises
         catalogs["restaurants"] += restaurants
         users.append(
             User(
                 id=user_id,
                 timezone=ZoneInfo(rng.choice(TIMEZONES)),
                 foods=[row[0] for row in foods],
-                exercises=[row[0] for row in exercises],
                 restaurants=[row[0] for row in restaurants],
             )
         )
     yield catalogs
 
     food_weights = usage_weights(FOODS_PER_USER)
-    exercise_weights = usage_weights(EXERCISES_PER_USER)
     for offset in range(scale.days):
         day = FIRST_DAY + timedelta(days=offset)
-        batch: Batch = {
-            "meals": [],
-            "meal_restaurants": [],
-            "food_entries": [],
-            "exercise_entries": [],
-        }
+        batch: Batch = {"meals": [], "meal_restaurants": [], "food_entries": []}
         for user in users:
             meal_rows(rng, user, day, food_weights, batch)
-            if rng.random() < TRAINING_DAY_SHARE:
-                session_rows(rng, user, day, exercise_weights, batch)
         yield batch
 
 

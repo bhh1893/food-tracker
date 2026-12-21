@@ -140,6 +140,6 @@ def committing_client(database_url: str, api_rw_engine: Engine) -> Iterator[Test
     with api_rw_engine.begin() as connection:
         # Entries first: their foreign keys restrict deleting a Catalog item in use. The
         # Member last, once nothing points at it.
-        for table in ("meals", "exercise_entries", "foods", "exercises", "restaurants"):
+        for table in ("meals", "foods", "restaurants"):
             connection.execute(text(f"DELETE FROM {table}"))
         connection.execute(text("DELETE FROM users WHERE id = :id"), {"id": MEMBER_ID})

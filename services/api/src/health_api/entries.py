@@ -1,4 +1,4 @@
-"""What Meals and Exercise Entries share: when they happened, and how they page (ADR 0006)."""
+"""When a Meal happened, and how Meals page (ADR 0006)."""
 
 import re
 from base64 import urlsafe_b64decode, urlsafe_b64encode
@@ -21,7 +21,7 @@ MAX_FUTURE = timedelta(minutes=5)
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
 # Far above any real quantity or weight. Near a float's limit Postgres rounds the value up, it
-# reads back as infinity, and that serializes as null: on weight_lb, a different meaning.
+# reads back as infinity, and that serializes as null, which is not a quantity at all.
 MAX_AMOUNT = 1_000_000
 
 RFC_3339 = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})")
@@ -83,7 +83,7 @@ class PutOccurrence(BaseModel):
 
 
 class Occurrence(BaseModel):
-    """The response fields every Meal and Exercise Entry has, derived ones included."""
+    """The response fields that say when something happened, derived ones included."""
 
     id: UUID
     occurred_at: datetime
@@ -112,7 +112,7 @@ def decode_cursor(cursor: str) -> dict[str, Any]:
 def range_filters(
     alias: str, from_day: date | None, to_day: date | None, cursor: str | None
 ) -> tuple[list[str], dict[str, Any]]:
-    """The WHERE terms and parameters both range feeds share. `alias` is the table's."""
+    """The WHERE terms and parameters of a range feed. `alias` is the table's."""
     where = ["true"]
     params: dict[str, Any] = {}
     if from_day is not None:

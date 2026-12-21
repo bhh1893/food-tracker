@@ -392,12 +392,28 @@ def test_another_users_meal_of_several_restaurants_is_untouched(
     assert held == 2
 
 
-def test_day_is_the_date_where_the_user_was(client: TestClient, food: UUID) -> None:
-    # The same moment is the 4th in UTC and still the 3rd in New York.
-    meal = put(client, foods_body(food, at="2026-11-04T03:00:00Z", occurred_tz="America/New_York"))
-
-    assert meal["day"] == "2026-11-03"
-    assert meal["occurred_at"] == "2026-11-03T22:00:00-05:00"
+@pytest.mark.parametrize(
+    ("at", "tz", "day"),
+    [
+        # The same instant is two Days, depending on where the user stood.
+        ("2026-11-04T04:30:00Z", "America/Los_Angeles", "2026-11-03"),
+        ("2026-11-04T04:30:00Z", "Asia/Tokyo", "2026-11-04"),
+        # The offset sent is only a way of writing the moment; occurred_tz decides the Day.
+        ("2026-11-03T23:30:00-05:00", "Asia/Tokyo", "2026-11-04"),
+        # Kiritimati is UTC+14, and Pago Pago UTC-11: the widest gap there is.
+        ("2026-11-03T12:00:00Z", "Pacific/Kiritimati", "2026-11-04"),
+        ("2026-11-03T10:00:00Z", "Pacific/Pago_Pago", "2026-11-02"),
+        # A half-hour zone.
+        ("2026-11-03T18:45:00Z", "Asia/Kolkata", "2026-11-04"),
+        # Midnight belongs to the Day it starts.
+        ("2026-11-03T05:00:00Z", "America/New_York", "2026-11-03"),
+        ("2026-11-03T04:59:59Z", "America/New_York", "2026-11-02"),
+    ],
+)
+def test_day_is_the_date_where_the_user_was(
+    client: TestClient, food: UUID, at: str, tz: str, day: str
+) -> None:
+    assert put(client, foods_body(food, at=at, occurred_tz=tz))["day"] == day
 
 
 def test_occurred_at_comes_back_in_occurred_tz_whatever_offset_was_sent(
@@ -407,6 +423,46 @@ def test_occurred_at_comes_back_in_occurred_tz_whatever_offset_was_sent(
 
     assert meal["occurred_at"] == "2026-11-03T21:00:00+09:00"
     assert meal["day"] == "2026-11-03"
+
+
+def test_the_repeated_hour_keeps_its_two_offsets(client: TestClient, food: UUID) -> None:
+    """Clocks go back on 2026-11-01, so 01:30 in New York happens twice, an hour apart."""
+    tz = {"occurred_tz": "America/New_York"}
+
+    first = put(client, foods_body(food, at="2026-11-01T05:30:00Z", **tz))
+    second = put(client, foods_body(food, at="2026-11-01T06:30:00Z", **tz))
+
+    assert first["occurred_at"] == "2026-11-01T01:30:00-04:00"
+    assert second["occurred_at"] == "2026-11-01T01:30:00-05:00"
+    assert (first["number"], second["number"]) == (1, 2)
+
+
+def test_a_day_with_a_skipped_hour_still_computes(client: TestClient, food: UUID) -> None:
+    """Clocks go forward on 2026-03-08, so New York's 03:00 follows 01:59."""
+    meal = put(client, foods_body(food, at="2026-03-08T07:00:00Z", occurred_tz="America/New_York"))
+
+    assert meal["occurred_at"] == "2026-03-08T03:00:00-04:00"
+    assert meal["day"] == "2026-03-08"
+
+
+def test_editing_the_time_moves_the_meal_to_its_new_day(client: TestClient, food: UUID) -> None:
+    meal = uuid7()
+    client.put(meal_url(meal), json=foods_body(food, at="2026-11-03T12:00:00Z"))
+
+    moved = client.put(meal_url(meal), json=foods_body(food, at="2026-11-02T12:00:00Z"))
+
+    assert moved.json()["day"] == "2026-11-02"
+    assert list_ids(client, **{"from": "2026-11-03", "to": "2026-11-03"}) == []
+
+
+def test_changing_only_the_timezone_recomputes_the_day(client: TestClient, food: UUID) -> None:
+    meal = uuid7()
+    at = "2026-11-04T04:30:00Z"
+    client.put(meal_url(meal), json=foods_body(food, at=at, occurred_tz="America/Los_Angeles"))
+
+    moved = client.put(meal_url(meal), json=foods_body(food, at=at, occurred_tz="Asia/Tokyo"))
+
+    assert moved.json()["day"] == "2026-11-04"
 
 
 def test_replace_swaps_the_whole_meal(client: TestClient, session: Session, food: UUID) -> None:
@@ -722,6 +778,30 @@ def test_cursor_walks_every_meal_once(client: TestClient, food: UUID) -> None:
     assert pages == 3
 
 
+def test_cursor_keeps_the_filters_it_is_sent_with(client: TestClient, food: UUID) -> None:
+    other_food = catalog_item(client, "foods", "Salmon")
+    oldest = put(client, foods_body(food, at="2026-11-03T08:00:00Z"))
+    put(client, foods_body(other_food, at="2026-11-03T09:00:00Z"))
+    newest = put(client, foods_body(food, at="2026-11-03T10:00:00Z"))
+    only_food = {"food_id": str(food)}
+
+    first = client.get("/api/v1/meals", params={**only_food, "limit": 1}).json()
+    rest = list_ids(client, **only_food, cursor=first["next_cursor"])
+
+    assert [meal["id"] for meal in first["items"]] == [newest["id"]]
+    assert rest == [oldest["id"]]
+
+
+def test_default_page_is_50(client: TestClient, food: UUID) -> None:
+    for _ in range(51):
+        put(client, foods_body(food))
+
+    page = client.get("/api/v1/meals").json()
+
+    assert len(page["items"]) == 50
+    assert page["next_cursor"] is not None
+
+
 def test_a_full_last_page_has_no_next_cursor(client: TestClient, food: UUID) -> None:
     put(client, foods_body(food))
     put(client, foods_body(food))
@@ -791,6 +871,21 @@ def test_writes_commit(committing_client: TestClient) -> None:
 
     assert committing_client.delete(meal_url(meal)).status_code == 204
     assert committing_client.get(meal_url(meal)).status_code == 404
+
+
+def test_racing_first_attempts_create_one_meal(committing_client: TestClient) -> None:
+    """A phone retrying on bad Wi-Fi: both reach the server, and only one created the Meal."""
+    food = catalog_item(committing_client, "foods", "Rice")
+    meal = uuid7()
+
+    def attempt(_: int) -> int:
+        return committing_client.put(meal_url(meal), json=foods_body(food)).status_code
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = list(pool.map(attempt, range(8)))
+
+    assert sorted(statuses) == [200] * 7 + [201]
+    assert len(committing_client.get(meal_url(meal)).json()["food_entries"]) == 1
 
 
 def test_a_failed_replace_leaves_the_old_meal_whole(

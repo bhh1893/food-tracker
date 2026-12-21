@@ -19,8 +19,7 @@ export const MAX_NAME_LENGTH = 200;
 // CatalogRefs, which is why the extras are optional.
 export type CatalogItem = CatalogRef &
   Partial<
-    Pick<components["schemas"]["CatalogItem"], "last_used_day"> &
-      Pick<Food, "last_quantity" | "last_unit" | "nutrition"> &
+    Pick<Food, "last_used_day" | "last_quantity" | "last_unit" | "nutrition"> &
       Pick<Restaurant, "category">
   >;
 
