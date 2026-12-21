@@ -14,6 +14,8 @@ status: accepted
 
 **Amended by ADR 0047:** Home has no Exercise window, and `/exercise` is Not Found, not a redirect.
 
+**Amended by ADR 0048:** the bar is a full-width panel in the header's color, not a floating pill, with filled icons.
+
 ## Shape
 
 - **Routes.** Add keeps `/exercise` and `/meals`; `/` still lands on `/exercise`. History is `/history` (the dashboard) and `/history/search`. Profile is `/profile` and its sub-pages.
