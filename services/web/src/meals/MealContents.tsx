@@ -10,9 +10,9 @@ export function MealContents({ meal }: { meal: Meal }) {
         <RestaurantLine restaurants={meal.restaurants} />
       ) : (
         meal.food_entries.map((entry, index) => (
-          <li key={index} className="flex justify-between">
-            <span>{entry.food.name}</span>
-            <span className="text-muted">{formatAmount(entry)}</span>
+          <li key={index} className="flex justify-between gap-3">
+            <span className="min-w-0 wrap-break-word">{entry.food.name}</span>
+            <span className="shrink-0">{formatAmount(entry)}</span>
           </li>
         ))
       )}

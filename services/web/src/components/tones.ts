@@ -4,11 +4,16 @@
 // built from parts, such as `bg-${tone}-panel`, would get no CSS.
 export type Tone = "food" | "restaurant" | "profile";
 
+// "unknown" is Home before its first Day has loaded: the page's own color, since
+// green or pink would each be a guess.
+export type PanelTone = Tone | "unknown";
+
 // The color area that opens a screen, and the bottom bar that matches it.
-export const panelTone: Record<Tone, string> = {
+export const panelTone: Record<PanelTone, string> = {
   food: "bg-food-panel text-on-food",
   restaurant: "bg-restaurant-panel text-on-restaurant",
   profile: "bg-profile-panel text-on-fill",
+  unknown: "bg-page text-ink",
 };
 
 // A soft color block in the page: a Meal, a Day, a Profile section. It owns color,

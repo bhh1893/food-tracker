@@ -4,8 +4,7 @@ import { Button } from "react-aria-components";
 import { addDays, formatDay } from "../lib/day";
 import { useViewedDay } from "../lib/useViewedDay";
 
-const stepClass =
-  "rounded-lg px-4 py-2 text-2xl text-action data-disabled:text-disabled";
+const stepClass = "rounded-lg px-4 py-2 text-2xl data-disabled:opacity-40";
 
 // Desktop browsers open the picker only from their small calendar icon. The input
 // covers the whole date here, so ask for the picker on any click.
@@ -13,7 +12,8 @@ function openPicker(event: MouseEvent<HTMLInputElement>) {
   event.currentTarget.showPicker();
 }
 
-// ADR 0013. The Day stays in the URL, so this holds no state of its own.
+// ADR 0013. The Day stays in the URL, so this holds no state of its own. It sits in
+// Home's panel and takes its text color, whichever color that is.
 export function DayPager() {
   const { day, today, isToday, setDay } = useViewedDay();
 
@@ -61,12 +61,12 @@ export function DayPager() {
       </div>
       {!isToday && (
         <Button
-          className="rounded-xl border-2 border-action bg-action-soft p-2 text-base font-semibold text-on-inset data-pressed:bg-edge"
+          className="self-center rounded-full bg-card px-4 py-2 text-base data-pressed:brightness-90"
           onPress={() => {
             setDay(today);
           }}
         >
-          Viewing a past Day, tap to jump to Today
+          Go to Today
         </Button>
       )}
     </div>
