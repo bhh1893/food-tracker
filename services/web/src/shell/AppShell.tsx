@@ -1,17 +1,18 @@
 import { useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
-import { panelTone, type Tone } from "../components/tones";
+import { panelTone, type PanelTone } from "../components/tones";
 import { TABS, tabOf, type Tab } from "./tabs";
-import { usePanelTone } from "./usePanelTone";
+import { PanelToneContext, useResolvedPanelTone } from "./usePanelTone";
 import { useThemeColor } from "./useThemeColor";
 
 // The pill behind the active tab's icon: dark on green and pink, and white on brown,
 // where a dark one would hardly show.
-const PILLS: Record<Tone, string> = {
+const PILLS: Record<PanelTone, string> = {
   food: "bg-food-button text-on-fill",
   restaurant: "bg-restaurant-button text-on-fill",
   profile: "bg-card text-action",
+  unknown: "bg-action text-on-fill",
 };
 
 // Solid shapes. "evenodd" turns a shape drawn inside another into a hole.
@@ -51,7 +52,7 @@ export function AppShell() {
   const { pathname, search } = useLocation();
   const here = `${pathname}${search}`;
   const active = tabOf(pathname);
-  const tone = usePanelTone();
+  const tone = useResolvedPanelTone();
   useThemeColor(tone);
 
   // Each tab's last place, so leaving Home on a past Day and coming back returns to
@@ -75,7 +76,9 @@ export function AppShell() {
       />
       {/* A block, not a flex item, so each screen lays itself out as before. */}
       <div className="flex-1">
-        <Outlet />
+        <PanelToneContext value={tone}>
+          <Outlet />
+        </PanelToneContext>
       </div>
       {/* Sticky, not fixed: it keeps its place in the page, so the end of the page
           scrolls clear of it with no padding that guesses its height. The padding

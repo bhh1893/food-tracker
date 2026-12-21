@@ -27,7 +27,8 @@ const restaurantCategories = (meals: readonly Meal[]) =>
 export function MealsWindow() {
   const { day } = useViewedDay();
   const meals = useDayMeals(day);
-  // The same query Search and Dashboards read, narrowed to one Day, so every write
+  // AppShell reads this same query for the panel and bar color, so both change at once.
+  // It is also the one Search and Dashboards read, narrowed to one Day, so every write
   // that already refreshes their totals (a Meal, a Food, the Restaurant Day value)
   // refreshes this one too. Empty for a Day with no Meals.
   const totals = useDayTotals(day, day);
@@ -35,37 +36,40 @@ export function MealsWindow() {
   const [sheet, setSheet] = useState<Sheet>(null);
 
   const sorted = sortMeals(meals.data ?? []);
+  const isEmpty = meals.isSuccess && sorted.length === 0;
 
   return (
     // At least a screen tall above the bar, so the Add buttons sit at the bottom even
     // on an empty Day.
     <main className="flex min-h-[calc(100dvh-var(--tab-bar-footprint))] flex-col">
-      <Panel
-        title={
-          <>
-            Nibble{" "}
-            {/* Decoration, so the empty alt keeps the heading's name "Nibble Jiggle". */}
-            <img src="/favicon.svg" alt="" className="inline size-8" /> Jiggle
-          </>
-        }
-      />
+      <Panel>
+        <h1 className="sr-only">Meals on {day}</h1>
+        <DayPager />
+        {/* Holds the usual Day's height, so paging does not make the page jump while
+            the next Day loads. */}
+        <div className="flex min-h-24 flex-col justify-center">
+          {total && (
+            <DayTotalSummary
+              total={total}
+              categories={restaurantCategories(sorted)}
+            />
+          )}
+          {/* Both, since a Meal just added is in the feed before the server has
+              counted it in the total. */}
+          {totals.isSuccess && !total && isEmpty && (
+            <div className="flex flex-col items-center gap-2">
+              <img src="/favicon.svg" alt="" className="size-14" />
+              <p>No Meals on this Day.</p>
+            </div>
+          )}
+        </div>
+      </Panel>
       {/* The bottom padding is the gap between the Add buttons and the bar. */}
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-4 pb-(--tab-bar-gap)">
-        <h2 className="sr-only">Meals on {day}</h2>
-        <DayPager />
-        {total && (
-          <DayTotalSummary
-            total={total}
-            categories={restaurantCategories(sorted)}
-          />
-        )}
         {meals.error && <ProblemAlert error={meals.error} />}
         {/* One alert is enough when the server is unreachable for both. */}
         {totals.error && !meals.error && <ProblemAlert error={totals.error} />}
         {meals.isPending && <p className="text-faint">Loading...</p>}
-        {meals.isSuccess && sorted.length === 0 && (
-          <p className="text-faint">No Meals on this Day.</p>
-        )}
         {sorted.map((meal) => (
           <MealCard
             key={meal.id}

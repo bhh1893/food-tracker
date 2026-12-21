@@ -26,7 +26,7 @@ describe("DayPager", () => {
 
     expect(screen.getByRole("button", { name: "Next Day" })).toBeDisabled();
     expect(screen.getByLabelText("Choose Day")).toHaveAttribute("max", today());
-    expect(screen.queryByText(/Viewing a past Day/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Go to Today")).not.toBeInTheDocument();
   });
 
   it("treats a future Day in the URL as Today", () => {
@@ -60,9 +60,7 @@ describe("DayPager", () => {
   it("offers the way back from a past Day", async () => {
     renderAt("/meals?day=2026-11-02", <DayPager />);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: /Viewing a past Day/ }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Go to Today" }));
 
     expect(url().textContent).toBe("/meals");
   });

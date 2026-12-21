@@ -765,3 +765,6 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **Request waterfall**: requests that wait for each other in turn, such as code that must load before it can ask for its data; starting both at once costs the slower of the two instead of the sum.
 - **Color is never the only signal (WCAG 1.4.1)**: whatever a color says must also be said by a shape or by text, e.g. a pink Day also carries its Category icons and a spoken "dining", for people who cannot tell the colors apart or cannot see the screen.
 - **Cost of a sticky header**: a pinned area takes its height from every scroll position, and a phone's keyboard shrinks only the visual viewport, so CSS height queries may never notice; keep it short instead of trying to detect the keyboard.
+- **Query cache as shared state**: two components far apart that ask TanStack Query for the same key get one request and one answer, so Home's numbers and the bottom bar's color stay in step without passing data between them.
+- **React context**: a value a component provides to everything rendered inside it, however deep, without passing it through each layer; `AppShell` provides the panel color this way.
+- **Cold start (client)**: the first load of the app, with an empty cache and no earlier screen to keep showing, so "keep what was there until the answer arrives" has nothing to keep.

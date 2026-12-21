@@ -104,6 +104,37 @@ describe("the Day feed", () => {
     ).toEqual(["Breakfast", "Meal"]);
   });
 
+  it("shows a Food Meal's calories, but none while its total is Incomplete", async () => {
+    seedApi(
+      aMeal({
+        id: "a",
+        label: "Counted",
+        total: {
+          kcal: 1304,
+          protein_g: 10,
+          carbs_g: 54,
+          fat_g: 5,
+          incomplete: false,
+        },
+      }),
+      aMeal({
+        id: "b",
+        label: "Partial",
+        total: {
+          kcal: 120,
+          protein_g: 1,
+          carbs_g: 2,
+          fat_g: 3,
+          incomplete: true,
+        },
+      }),
+    );
+    renderAt(PAST_URL, <MealsWindow />);
+
+    expect(await card("Counted")).toHaveTextContent("1,304 cal");
+    expect(await card("Partial")).not.toHaveTextContent(" cal");
+  });
+
   it("says so when the Day is empty", async () => {
     renderAt(PAST_URL, <MealsWindow />);
 
@@ -190,13 +221,13 @@ describe("the Day total", () => {
     });
   });
 
-  it("marks a Restaurant Day, with the flat value and no macros", async () => {
+  it("marks a Restaurant Day, with no numbers", async () => {
     seedApi(aMeal({ id: "a" }), aRestaurantMeal([cafe], { id: "b" }));
     renderAt(PAST_URL, <MealsWindow />);
 
     const total = await dayTotal();
     expect(within(total).getByText("dining")).toBeInTheDocument();
-    expect(total).toHaveTextContent("Not tracking, has become a cheat day.");
+    expect(total).toHaveTextContent("Cheat day");
     // No numbers: the flat value would read like a real count.
     expect(total).not.toHaveTextContent(
       RESTAURANT_DAY_KCAL.toLocaleString("en-US"),

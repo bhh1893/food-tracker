@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
@@ -8,10 +8,17 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createQueryClient } from "./api/query-client";
 import { App } from "./App";
 import { reloadIntoSignIn } from "./auth/reload";
-import { panelTone } from "./components/tones";
+import { panelTone, type PanelTone } from "./components/tones";
 import { toDay } from "./lib/day";
 import { CurrentUrl } from "./test-current-url";
-import { emptyDay, signedInAs } from "./test-handlers";
+import {
+  aMeal,
+  aRestaurantMeal,
+  cafe,
+  emptyDay,
+  fakeMealApi,
+  signedInAs,
+} from "./test-handlers";
 import { server } from "./test-server";
 
 // jsdom cannot navigate, so the tests check that a reload was asked for.
@@ -37,6 +44,15 @@ const findTab = async (name: string) =>
     "link",
     { name },
   );
+
+// Exact classes, since the color is the behavior: one tone for both, always.
+function expectPanelAndBar(tone: PanelTone) {
+  const panel = screen.getByRole("heading", { level: 1 }).closest("header");
+  expect(panel).toHaveClass(panelTone[tone]);
+  expect(screen.getByRole("navigation", { name: "Tabs" })).toHaveClass(
+    panelTone[tone],
+  );
+}
 
 const pendingHeading = () =>
   screen.findByRole("heading", { name: "Waiting for approval" });
@@ -358,7 +374,6 @@ describe("the shell", () => {
     expect(meta.content).toBe("green");
   });
 
-  // Exact classes, since the color is the behavior: one tone for both, always.
   it.each([
     ["/meals", "food"],
     ["/history", "food"],
@@ -370,10 +385,102 @@ describe("the shell", () => {
   ] as const)("draws %s's panel and bar in %s", async (path, tone) => {
     renderAt(path);
 
-    const bar = await screen.findByRole("navigation", { name: "Tabs" });
-    const panel = screen.getByRole("heading", { level: 1 }).closest("header");
-    expect(bar).toHaveClass(panelTone[tone]);
-    expect(panel).toHaveClass(panelTone[tone]);
+    await screen.findByRole("navigation", { name: "Tabs" });
+    // Home has no color until its Day has loaded.
+    await waitFor(() => {
+      expectPanelAndBar(tone);
+    });
+  });
+
+  describe("on Home", () => {
+    const FOOD_DAY = "2026-11-02";
+    const RESTAURANT_DAY = "2026-11-03";
+
+    // Holds each GET /days until the test lets it answer.
+    function holdDayTotals() {
+      const waiting: (() => void)[] = [];
+      const asked: string[] = [];
+      server.use(
+        http.get("*/api/v1/days", async ({ request }) => {
+          asked.push(new URL(request.url).searchParams.get("from") ?? "");
+          await new Promise<void>((resolve) => waiting.push(resolve));
+          // No response: the next handler, the fake API's, answers.
+        }),
+      );
+      return {
+        asked,
+        release: async () => {
+          await waitFor(() => {
+            expect(waiting).not.toHaveLength(0);
+          });
+          waiting.splice(0).forEach((resolve) => {
+            resolve();
+          });
+        },
+      };
+    }
+
+    beforeEach(() => {
+      server.use(
+        ...fakeMealApi([
+          aMeal({ id: "a", day: FOOD_DAY }),
+          aRestaurantMeal([cafe], { id: "b", day: RESTAURANT_DAY }),
+        ]).handlers,
+      );
+    });
+
+    it("has no color on a cold start, then goes straight to pink on a Restaurant Day", async () => {
+      const totals = holdDayTotals();
+      renderAt(`/meals?day=${RESTAURANT_DAY}`);
+
+      await screen.findByRole("article", { name: "Meal" });
+      expectPanelAndBar("unknown");
+
+      await totals.release();
+      expect(await screen.findByText("Cheat day")).toBeInTheDocument();
+      expectPanelAndBar("restaurant");
+      // The panel's numbers and the bar's color share one request.
+      expect(totals.asked).toEqual([RESTAURANT_DAY]);
+    });
+
+    it("keeps the last Day's color until the next Day's total arrives", async () => {
+      const totals = holdDayTotals();
+      renderAt(`/meals?day=${FOOD_DAY}`);
+      await findTab("Home");
+      await totals.release();
+      await waitFor(() => {
+        expectPanelAndBar("food");
+      });
+
+      await userEvent.click(screen.getByRole("button", { name: "Next Day" }));
+      await screen.findByText("Corner Cafe");
+      expectPanelAndBar("food");
+
+      await totals.release();
+      expect(await screen.findByText("Cheat day")).toBeInTheDocument();
+      expectPanelAndBar("restaurant");
+
+      // Already in the cache, so it is right at once.
+      await userEvent.click(
+        screen.getByRole("button", { name: "Previous Day" }),
+      );
+      expectPanelAndBar("food");
+    });
+
+    it("goes green when the total cannot be loaded", async () => {
+      server.use(
+        http.get("*/api/v1/days", () =>
+          HttpResponse.json(
+            { title: "Unprocessable Content", status: 422 },
+            { status: 422 },
+          ),
+        ),
+      );
+      renderAt(`/meals?day=${RESTAURANT_DAY}`);
+
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expectPanelAndBar("food");
+    });
   });
 
   it("shows Problem Details when the API refuses a call", async () => {
