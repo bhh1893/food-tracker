@@ -16,7 +16,7 @@ const MAX_PAGE_SIZE = 200;
 export const MEAL_WRITES_KEY = ["meal-write"];
 const dayKey = (day: string) => ["meals", day];
 
-// Writes run one at a time, in order, as for Sets: a Delete Meal sent while its PUT
+// Writes run one at a time, in order: a Delete Meal sent while its PUT
 // is still in flight must not reach the server first and be undone by the PUT.
 const MEAL_WRITES_SCOPE = { id: "meal-writes" };
 
@@ -60,7 +60,7 @@ const withMeal = (meal: Meal) => (meals: Meal[]) => [
   meal,
 ];
 
-// Same rule as Sets: refetch only once no other write is pending, so a refetch never
+// Refetch only once no other write is pending, so a refetch never
 // drops another write's optimistic Meal.
 function refreshWhenIdle(queryClient: QueryClient, day: string) {
   if (queryClient.isMutating({ mutationKey: MEAL_WRITES_KEY }) === 1) {

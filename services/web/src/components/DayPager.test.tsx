@@ -12,17 +12,17 @@ const today = () => toDay(new Date());
 describe("DayPager", () => {
   it("steps back into the URL and forward out of it", async () => {
     const yesterday = addDays(today(), -1);
-    renderAt("/exercise", <DayPager />);
+    renderAt("/meals", <DayPager />);
 
     await userEvent.click(screen.getByRole("button", { name: "Previous Day" }));
-    expect(url()).toHaveTextContent(`/exercise?day=${yesterday}`);
+    expect(url()).toHaveTextContent(`/meals?day=${yesterday}`);
 
     await userEvent.click(screen.getByRole("button", { name: "Next Day" }));
-    expect(url().textContent).toBe("/exercise");
+    expect(url().textContent).toBe("/meals");
   });
 
   it("cannot go past Today", () => {
-    renderAt("/exercise", <DayPager />);
+    renderAt("/meals", <DayPager />);
 
     expect(screen.getByRole("button", { name: "Next Day" })).toBeDisabled();
     expect(screen.getByLabelText("Choose Day")).toHaveAttribute("max", today());
@@ -30,7 +30,7 @@ describe("DayPager", () => {
   });
 
   it("treats a future Day in the URL as Today", () => {
-    renderAt("/exercise?day=2999-01-01", <DayPager />);
+    renderAt("/meals?day=2999-01-01", <DayPager />);
 
     expect(
       screen.getByText(`Today, ${formatDay(today())}`),
@@ -38,39 +38,39 @@ describe("DayPager", () => {
   });
 
   it("jumps to a picked Day and keeps other params", () => {
-    renderAt("/exercise?keep=1", <DayPager />);
+    renderAt("/meals?keep=1", <DayPager />);
 
     fireEvent.change(screen.getByLabelText("Choose Day"), {
       target: { value: "2026-11-02" },
     });
 
-    expect(url()).toHaveTextContent("/exercise?keep=1&day=2026-11-02");
+    expect(url()).toHaveTextContent("/meals?keep=1&day=2026-11-02");
   });
 
   it("ignores a cleared picker", () => {
-    renderAt("/exercise?day=2026-11-02", <DayPager />);
+    renderAt("/meals?day=2026-11-02", <DayPager />);
 
     fireEvent.change(screen.getByLabelText("Choose Day"), {
       target: { value: "" },
     });
 
-    expect(url()).toHaveTextContent("/exercise?day=2026-11-02");
+    expect(url()).toHaveTextContent("/meals?day=2026-11-02");
   });
 
   it("offers the way back from a past Day", async () => {
-    renderAt("/exercise?day=2026-11-02", <DayPager />);
+    renderAt("/meals?day=2026-11-02", <DayPager />);
 
     await userEvent.click(
       screen.getByRole("button", { name: /Viewing a past Day/ }),
     );
 
-    expect(url().textContent).toBe("/exercise");
+    expect(url().textContent).toBe("/meals");
   });
 
   it("moves to the new date when the app resumes after midnight", () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 7, 23, 59), toFake: ["Date"] });
     try {
-      renderAt("/exercise", <DayPager />);
+      renderAt("/meals", <DayPager />);
       expect(screen.getByText("Today, Sat Nov 7")).toBeInTheDocument();
 
       vi.setSystemTime(new Date(2026, 10, 8, 7, 0));

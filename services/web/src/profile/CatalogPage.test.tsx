@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { App } from "../App";
 import { LIST_LIMIT } from "../catalog/queries";
-import { EXERCISE_DAYS_KEY } from "../history/queries";
+import { MEAL_DAYS_KEY } from "../history/queries";
 import { fakeCatalogApi, signedInAs } from "../test-handlers";
 import { renderAt } from "../test-render";
 import { server } from "../test-server";
@@ -53,19 +53,6 @@ const rice = {
   piece_g: null,
 };
 
-const bench = {
-  id: "0190a000-0000-7000-8000-000000000501",
-  name: "Bench Press",
-  archived: false,
-  last_used_day: "2026-11-02",
-};
-const squat = {
-  id: "0190a000-0000-7000-8000-000000000502",
-  name: "Squat",
-  archived: false,
-  last_used_day: null,
-};
-
 const diner = {
   id: "0190a000-0000-7000-8000-000000000601",
   name: "Golden Diner",
@@ -81,6 +68,14 @@ const pub = {
   category: "boba" as const,
 };
 
+const noodles = {
+  id: "0190a000-0000-7000-8000-000000000603",
+  name: "Noodle Bar",
+  archived: false,
+  last_used_day: null,
+  category: "ate_out" as const,
+};
+
 function restaurants() {
   const api = fakeCatalogApi("restaurants", [diner, pub]);
   server.use(signedInAs("member"), ...api.handlers);
@@ -93,8 +88,9 @@ function foods() {
   return api;
 }
 
-function exercises(similarTo?: (name: string) => string[]) {
-  const api = fakeCatalogApi("exercises", [bench, squat], similarTo);
+// One Restaurant in use and one no Meal uses.
+function usedAndUnused(similarTo?: (name: string) => string[]) {
+  const api = fakeCatalogApi("restaurants", [diner, noodles], similarTo);
   server.use(signedInAs("member"), ...api.handlers);
   return api;
 }
@@ -136,7 +132,6 @@ describe("Profile's Catalogs", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/profile/foods",
       "/profile/restaurants",
-      "/profile/exercises",
     ]);
   });
 });
@@ -215,7 +210,6 @@ describe("a Catalog page", () => {
 
   it("comes back filtered after a visit to another tab", async () => {
     foods();
-    server.use(...fakeCatalogApi("exercises", []).handlers);
     renderAt("/profile/foods?q=soup", <App />);
     await rows();
     const tabs = screen.getByRole("navigation", { name: "Tabs" });
@@ -237,33 +231,35 @@ describe("a Catalog page", () => {
 
   it("says so when the list may be cut off at the cap", async () => {
     const many = Array.from({ length: LIST_LIMIT }, (_, n) => ({
-      ...squat,
+      ...noodles,
       id: `0190a000-0000-7000-8000-${String(n).padStart(12, "0")}`,
-      name: `Exercise ${String(n)}`,
+      name: `Restaurant ${String(n)}`,
     }));
     server.use(
       signedInAs("member"),
-      ...fakeCatalogApi("exercises", many).handlers,
+      ...fakeCatalogApi("restaurants", many).handlers,
     );
-    renderAt("/profile/exercises", <App />);
+    renderAt("/profile/restaurants", <App />);
 
     expect(
-      await screen.findByText("Showing the first 1,000 Exercises."),
+      await screen.findByText("Showing the first 1,000 Restaurants."),
     ).toBeInTheDocument();
   });
 });
 
 describe("a Catalog item sheet", () => {
   it("creates an item from + with one PUT and a client-made id", async () => {
-    const api = exercises();
-    renderAt("/profile/exercises", <App />);
-    await rows("Exercises");
+    const api = usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
+    await rows("Restaurants");
 
-    await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
-    const sheet = await screen.findByRole("dialog", { name: "New Exercise" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add Restaurant" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "New Restaurant" });
     await userEvent.type(
       within(sheet).getByRole("textbox", { name: "Name" }),
-      "Deadlift",
+      "Taco Truck",
     );
     await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
@@ -274,52 +270,65 @@ describe("a Catalog item sheet", () => {
     const [put] = api.writes;
     expect(put?.method).toBe("PUT");
     expect(put?.id).toMatch(UUIDV7);
-    expect(put?.body).toEqual({ name: "Deadlift", allow_similar: false });
-    expect(await rows("Exercises")).toContain("Deadlift");
+    expect(put?.body).toEqual({
+      name: "Taco Truck",
+      allow_similar: false,
+      category: "ate_out",
+    });
+    expect(await rows("Restaurants")).toContain("Taco Truck");
   });
 
   it("refuses an empty name before sending anything", async () => {
-    const api = exercises();
-    renderAt("/profile/exercises", <App />);
-    await rows("Exercises");
+    const api = usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
+    await rows("Restaurants");
 
-    await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
-    const sheet = await screen.findByRole("dialog", { name: "New Exercise" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add Restaurant" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "New Restaurant" });
     await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     expect(
-      within(sheet).getByText("A Exercise needs a name."),
+      within(sheet).getByText("A Restaurant needs a name."),
     ).toBeInTheDocument();
     expect(api.writes).toHaveLength(0);
   });
 
   it("renames, and the list shows the new name", async () => {
-    const api = exercises();
-    renderAt("/profile/exercises", <App />);
+    const api = usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
 
-    const sheet = await openRow("Squat", "Exercises");
-    await rename(sheet, "Back Squat");
+    const sheet = await openRow("Noodle Bar", "Restaurants");
+    await rename(sheet, "Noodle House");
 
     await waitFor(async () => {
-      expect(await rows("Exercises")).toEqual(["Bench Press", "Back Squat"]);
+      expect(await rows("Restaurants")).toEqual([
+        "Golden Diner",
+        "Noodle House",
+      ]);
     });
     expect(api.writes).toEqual([
       {
         method: "PATCH",
-        id: squat.id,
-        body: { name: "Back Squat", allow_similar: false },
+        id: noodles.id,
+        body: {
+          name: "Noodle House",
+          allow_similar: false,
+          category: "ate_out",
+        },
       },
     ]);
   });
 
   it("marks History's cached Days stale after a rename", async () => {
-    exercises();
-    const { client } = renderAt("/profile/exercises", <App />);
+    usedAndUnused();
+    const { client } = renderAt("/profile/restaurants", <App />);
     // Days History read earlier, still holding the old name.
-    const cached = [EXERCISE_DAYS_KEY, squat.id];
+    const cached = [MEAL_DAYS_KEY, "2026-11-01"];
     client.setQueryData(cached, { pages: [], pageParams: [] });
 
-    await rename(await openRow("Squat", "Exercises"), "Back Squat");
+    await rename(await openRow("Noodle Bar", "Restaurants"), "Noodle House");
 
     await waitFor(() => {
       expect(client.getQueryState(cached)?.isInvalidated).toBe(true);
@@ -327,49 +336,49 @@ describe("a Catalog item sheet", () => {
   });
 
   it("blocks a rename onto a taken name and opens the item that has it", async () => {
-    const api = exercises();
-    renderAt("/profile/exercises", <App />);
+    const api = usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
 
-    const sheet = await openRow("Squat", "Exercises");
-    await rename(sheet, "bench press");
+    const sheet = await openRow("Noodle Bar", "Restaurants");
+    await rename(sheet, "golden diner");
 
     const alert = await within(sheet).findByRole("alert");
-    expect(alert).toHaveTextContent('"Bench Press" already exists.');
+    expect(alert).toHaveTextContent('"Golden Diner" already exists.');
     expect(
       within(alert).queryByRole("button", { name: /anyway/ }),
     ).not.toBeInTheDocument();
 
     await userEvent.click(
-      within(alert).getByRole("button", { name: "Open Bench Press" }),
+      within(alert).getByRole("button", { name: "Open Golden Diner" }),
     );
 
-    const other = await screen.findByRole("dialog", { name: "Bench Press" });
+    const other = await screen.findByRole("dialog", { name: "Golden Diner" });
     expect(
       await within(other).findByRole("textbox", { name: "Name" }),
-    ).toHaveValue("Bench Press");
+    ).toHaveValue("Golden Diner");
     expect(api.writes.filter(({ method }) => method === "PATCH")).toHaveLength(
       1,
     );
   });
 
   it("lists similar names on a rename and saves anyway when asked", async () => {
-    const api = exercises((name) =>
-      name === "Bench Presses" ? ["Bench Press"] : [],
+    const api = usedAndUnused((name) =>
+      name === "Golden Diners" ? ["Golden Diner"] : [],
     );
-    renderAt("/profile/exercises", <App />);
+    renderAt("/profile/restaurants", <App />);
 
-    const sheet = await openRow("Squat", "Exercises");
-    await rename(sheet, "Bench Presses");
+    const sheet = await openRow("Noodle Bar", "Restaurants");
+    await rename(sheet, "Golden Diners");
 
     const alert = await within(sheet).findByRole("alert");
     expect(alert).toHaveTextContent("Similar names already exist:");
     expect(
-      within(alert).getByRole("button", { name: "Open Bench Press" }),
+      within(alert).getByRole("button", { name: "Open Golden Diner" }),
     ).toBeInTheDocument();
 
     await userEvent.click(
       within(alert).getByRole("button", {
-        name: 'Save "Bench Presses" anyway',
+        name: 'Save "Golden Diners" anyway',
       }),
     );
 
@@ -377,17 +386,17 @@ describe("a Catalog item sheet", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(api.writes.map(({ body }) => body)).toEqual([
-      { name: "Bench Presses", allow_similar: false },
-      { name: "Bench Presses", allow_similar: true },
+      { name: "Golden Diners", allow_similar: false, category: "ate_out" },
+      { name: "Golden Diners", allow_similar: true, category: "ate_out" },
     ]);
   });
 
   it("forgets a clash once the name is edited", async () => {
-    exercises((name) => (name === "Bench Presses" ? ["Bench Press"] : []));
-    renderAt("/profile/exercises", <App />);
+    usedAndUnused((name) => (name === "Golden Diners" ? ["Golden Diner"] : []));
+    renderAt("/profile/restaurants", <App />);
 
-    const sheet = await openRow("Squat", "Exercises");
-    await rename(sheet, "Bench Presses");
+    const sheet = await openRow("Noodle Bar", "Restaurants");
+    await rename(sheet, "Golden Diners");
     await within(sheet).findByRole("alert");
 
     await userEvent.type(
@@ -400,10 +409,10 @@ describe("a Catalog item sheet", () => {
   });
 
   it("offers Delete only for an item no Entry uses", async () => {
-    exercises();
-    renderAt("/profile/exercises", <App />);
+    usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
 
-    let sheet = await openRow("Bench Press", "Exercises");
+    let sheet = await openRow("Golden Diner", "Restaurants");
     expect(
       within(sheet).getByRole("button", { name: "Archive" }),
     ).toBeInTheDocument();
@@ -414,17 +423,17 @@ describe("a Catalog item sheet", () => {
     await userEvent.click(
       within(sheet).getByRole("button", { name: "Cancel" }),
     );
-    sheet = await openRow("Squat", "Exercises");
+    sheet = await openRow("Noodle Bar", "Restaurants");
     expect(
       within(sheet).getByRole("button", { name: "Delete" }),
     ).toBeInTheDocument();
   });
 
   it("deletes a never-used item after asking once more", async () => {
-    const api = exercises();
-    renderAt("/profile/exercises", <App />);
+    const api = usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
 
-    const sheet = await openRow("Squat", "Exercises");
+    const sheet = await openRow("Noodle Bar", "Restaurants");
     await userEvent.click(
       within(sheet).getByRole("button", { name: "Delete" }),
     );
@@ -434,33 +443,33 @@ describe("a Catalog item sheet", () => {
     );
 
     await waitFor(async () => {
-      expect(await rows("Exercises")).toEqual(["Bench Press"]);
+      expect(await rows("Restaurants")).toEqual(["Golden Diner"]);
     });
-    expect(api.writes).toEqual([{ method: "DELETE", id: squat.id }]);
+    expect(api.writes).toEqual([{ method: "DELETE", id: noodles.id }]);
   });
 
   it("archives an item off the list, and unarchives it from Show archived", async () => {
-    const api = exercises();
-    renderAt("/profile/exercises", <App />);
+    const api = usedAndUnused();
+    renderAt("/profile/restaurants", <App />);
 
-    let sheet = await openRow("Bench Press", "Exercises");
+    let sheet = await openRow("Golden Diner", "Restaurants");
     await userEvent.click(
       within(sheet).getByRole("button", { name: "Archive" }),
     );
     await waitFor(async () => {
-      expect(await rows("Exercises")).toEqual(["Squat"]);
+      expect(await rows("Restaurants")).toEqual(["Noodle Bar"]);
     });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Show archived" }),
     );
-    sheet = await openRow("Bench Press", "Exercises");
+    sheet = await openRow("Golden Diner", "Restaurants");
     await userEvent.click(
       within(sheet).getByRole("button", { name: "Unarchive" }),
     );
 
     await waitFor(() => {
-      expect(api.items.get(bench.id)?.archived).toBe(false);
+      expect(api.items.get(diner.id)?.archived).toBe(false);
     });
     expect(api.writes.map(({ body }) => body?.archived)).toEqual([true, false]);
   });
@@ -664,11 +673,11 @@ describe("Restaurant Categories on Profile", () => {
     });
   });
 
-  it("offers no Category for an Exercise", async () => {
-    exercises();
-    renderAt("/profile/exercises", <App />);
+  it("offers no Category for a Food", async () => {
+    foods();
+    renderAt("/profile/foods", <App />);
 
-    const sheet = await openRow("Squat", "Exercises");
+    const sheet = await openRow("Rice", "Foods");
 
     expect(
       within(sheet).queryByRole("radiogroup", { name: "Category" }),

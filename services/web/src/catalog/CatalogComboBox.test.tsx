@@ -5,14 +5,21 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Problem } from "../api/client";
-import { bench, fakeExerciseApi } from "../test-handlers";
 import { server } from "../test-server";
 import { CatalogComboBox } from "./CatalogComboBox";
-import { exerciseCatalog, type CatalogItem, type CatalogRef } from "./catalogs";
+import { foodCatalog, type CatalogItem, type CatalogRef } from "./catalogs";
 import { renderAt } from "../test-render";
 
-const row = { id: "0190a000-0000-7000-8000-000000000002", archived: false };
-const squat: CatalogRef = { ...row, name: "Squat" };
+const chicken: CatalogRef = {
+  id: "0190a000-0000-7000-8000-000000000001",
+  name: "Chicken Breast",
+  archived: false,
+};
+const oats: CatalogRef = {
+  id: "0190a000-0000-7000-8000-000000000002",
+  name: "Oats",
+  archived: false,
+};
 
 const onChange = vi.fn<(item: CatalogItem | null) => void>();
 
@@ -21,7 +28,7 @@ function Harness({ initial = null }: { initial?: CatalogItem | null }) {
   return (
     <>
       <CatalogComboBox
-        catalog={exerciseCatalog}
+        catalog={foodCatalog}
         value={value}
         onChange={(next) => {
           onChange(next);
@@ -33,7 +40,7 @@ function Harness({ initial = null }: { initial?: CatalogItem | null }) {
   );
 }
 
-const input = () => screen.getByRole("combobox", { name: "Exercise" });
+const input = () => screen.getByRole("combobox", { name: "Food" });
 
 function conflict(problem: Partial<Problem>) {
   return HttpResponse.json(
@@ -42,12 +49,23 @@ function conflict(problem: Partial<Problem>) {
   );
 }
 
-let api: ReturnType<typeof fakeExerciseApi>;
+// Every q the box searched for, in order.
+let queries: string[];
 
 beforeEach(() => {
   onChange.mockReset();
-  api = fakeExerciseApi([], [bench, squat]);
-  server.use(...api.handlers);
+  queries = [];
+  server.use(
+    http.get("*/api/v1/foods", ({ request }) => {
+      const q = new URL(request.url).searchParams.get("q") ?? "";
+      queries.push(q);
+      return HttpResponse.json(
+        [chicken, oats].filter(({ name }) =>
+          name.toLowerCase().includes(q.toLowerCase()),
+        ),
+      );
+    }),
+  );
 });
 
 describe("CatalogComboBox", () => {
@@ -57,31 +75,31 @@ describe("CatalogComboBox", () => {
     await userEvent.click(input());
 
     expect(
-      await screen.findByRole("option", { name: "Bench Press" }),
+      await screen.findByRole("option", { name: "Chicken Breast" }),
     ).toBeInTheDocument();
-    expect(api.queries).toEqual([""]);
+    expect(queries).toEqual([""]);
   });
 
   it("searches for what was typed, once", async () => {
     renderAt("/", <Harness />);
     await userEvent.click(input());
-    await screen.findByRole("option", { name: "Squat" });
+    await screen.findByRole("option", { name: "Oats" });
 
-    await userEvent.type(input(), "ben");
+    await userEvent.type(input(), "chi");
 
-    // Waits on the request itself, not on Squat leaving the list: the list
+    // Waits on the request itself, not on Oats leaving the list: the list
     // empties as soon as the debounced q changes, before the request lands.
     // Whether "b" was searched first depends on how fast this machine types;
     // useDebouncedValue.test.ts checks the skipping with a fake clock.
     await waitFor(() => {
-      expect(api.queries.at(-1)).toBe("ben");
+      expect(queries.at(-1)).toBe("chi");
     });
-    expect(api.queries.filter((q) => q === "ben")).toHaveLength(1);
+    expect(queries.filter((q) => q === "chi")).toHaveLength(1);
   });
 
   it("says nothing while a search runs", async () => {
     server.use(
-      http.get("*/api/v1/exercises", async () => {
+      http.get("*/api/v1/foods", async () => {
         await delay("infinite");
         return HttpResponse.json([]);
       }),
@@ -91,7 +109,10 @@ describe("CatalogComboBox", () => {
     await userEvent.type(input(), "zz");
 
     expect(screen.queryByText(/Searching/)).not.toBeInTheDocument();
-    expect(screen.queryByText("No match")).not.toBeInTheDocument();
+    // Only the offer to create, which needs no answer from the server.
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(['+ Create "zz"']);
   });
 
   it("has no Clear button while empty, and no menu toggle", async () => {
@@ -108,7 +129,7 @@ describe("CatalogComboBox", () => {
   });
 
   it("clears the text and un-picks the item with the ×", async () => {
-    renderAt("/", <Harness initial={squat} />);
+    renderAt("/", <Harness initial={oats} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Clear" }));
 
@@ -118,39 +139,37 @@ describe("CatalogComboBox", () => {
   });
 
   it("keeps the server's fuzzy matches the text does not contain", async () => {
-    server.use(
-      http.get("*/api/v1/exercises", () => HttpResponse.json([bench])),
-    );
+    server.use(http.get("*/api/v1/foods", () => HttpResponse.json([chicken])));
     renderAt("/", <Harness />);
 
-    await userEvent.type(input(), "bnech");
+    await userEvent.type(input(), "chikcen");
 
     expect(
-      await screen.findByRole("option", { name: "Bench Press" }),
+      await screen.findByRole("option", { name: "Chicken Breast" }),
     ).toBeInTheDocument();
   });
 
   it("ignores a slow answer for older text", async () => {
     server.use(
-      http.get("*/api/v1/exercises", async ({ request }) => {
+      http.get("*/api/v1/foods", async ({ request }) => {
         const q = new URL(request.url).searchParams.get("q");
-        if (q === "s") {
+        if (q === "o") {
           await delay(300);
-          return HttpResponse.json([bench]);
+          return HttpResponse.json([chicken]);
         }
-        return HttpResponse.json(q === "" ? [] : [squat]);
+        return HttpResponse.json(q === "" ? [] : [oats]);
       }),
     );
     renderAt("/", <Harness />);
 
-    await userEvent.type(input(), "s");
+    await userEvent.type(input(), "o");
     await new Promise((resolve) => setTimeout(resolve, 200));
-    await userEvent.type(input(), "q");
-    await screen.findByRole("option", { name: "Squat" });
+    await userEvent.type(input(), "a");
+    await screen.findByRole("option", { name: "Oats" });
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(
-      screen.queryByRole("option", { name: "Bench Press" }),
+      screen.queryByRole("option", { name: "Chicken Breast" }),
     ).not.toBeInTheDocument();
   });
 
@@ -158,38 +177,38 @@ describe("CatalogComboBox", () => {
     renderAt("/", <Harness />);
     await userEvent.click(input());
 
-    await userEvent.click(await screen.findByRole("option", { name: "Squat" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Oats" }));
 
-    expect(screen.getByText("Picked: Squat")).toBeInTheDocument();
-    expect(input()).toHaveValue("Squat");
+    expect(screen.getByText("Picked: Oats")).toBeInTheDocument();
+    expect(input()).toHaveValue("Oats");
   });
 
   it("un-picks when the text is edited", async () => {
-    renderAt("/", <Harness initial={squat} />);
+    renderAt("/", <Harness initial={oats} />);
 
     await userEvent.type(input(), "s");
 
     expect(screen.getByText("Picked: nothing")).toBeInTheDocument();
-    expect(input()).toHaveValue("Squats");
+    expect(input()).toHaveValue("Oatss");
   });
 
   it("replaces one pick with another", async () => {
-    renderAt("/", <Harness initial={squat} />);
+    renderAt("/", <Harness initial={oats} />);
     await userEvent.click(input());
 
     await userEvent.click(
-      await screen.findByRole("option", { name: "Bench Press" }),
+      await screen.findByRole("option", { name: "Chicken Breast" }),
     );
 
-    expect(screen.getByText("Picked: Bench Press")).toBeInTheDocument();
-    expect(input()).toHaveValue("Bench Press");
+    expect(screen.getByText("Picked: Chicken Breast")).toBeInTheDocument();
+    expect(input()).toHaveValue("Chicken Breast");
   });
 
   it("un-picks when the text becomes another listed name", async () => {
-    renderAt("/", <Harness initial={squat} />);
+    renderAt("/", <Harness initial={oats} />);
 
     await userEvent.clear(input());
-    await userEvent.type(input(), "Bench Press");
+    await userEvent.type(input(), "Chicken Breast");
 
     expect(screen.getByText("Picked: nothing")).toBeInTheDocument();
   });
@@ -201,7 +220,7 @@ describe("CatalogComboBox", () => {
     it("creates through the trailing row and picks the result", async () => {
       const names: unknown[] = [];
       server.use(
-        http.put("*/api/v1/exercises/:id", async ({ request, params }) => {
+        http.put("*/api/v1/foods/:id", async ({ request, params }) => {
           const body = (await request.json()) as { name: string };
           names.push(body);
           return HttpResponse.json(
@@ -212,19 +231,19 @@ describe("CatalogComboBox", () => {
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "Deadlift");
-      await userEvent.click(await createRow("Deadlift"));
+      await userEvent.type(input(), "Waffles");
+      await userEvent.click(await createRow("Waffles"));
 
-      expect(await screen.findByText("Picked: Deadlift")).toBeInTheDocument();
-      expect(names).toEqual([{ name: "Deadlift", allow_similar: false }]);
+      expect(await screen.findByText("Picked: Waffles")).toBeInTheDocument();
+      expect(names).toEqual([{ name: "Waffles", allow_similar: false }]);
     });
 
     it("offers no create row for a name already listed", async () => {
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "squat");
+      await userEvent.type(input(), "oats");
 
-      await screen.findByRole("option", { name: "Squat" });
+      await screen.findByRole("option", { name: "Oats" });
       await waitFor(() => {
         expect(
           screen.queryByRole("option", { name: /Create/ }),
@@ -234,38 +253,38 @@ describe("CatalogComboBox", () => {
 
     it("asks before creating a near-duplicate, and can use the match", async () => {
       server.use(
-        http.put("*/api/v1/exercises/:id", () =>
+        http.put("*/api/v1/foods/:id", () =>
           conflict({
             type: "urn:health-tracker:problem:near-duplicate",
-            similar: [bench],
+            similar: [chicken],
           }),
         ),
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "Bench Pres");
-      server.use(http.get("*/api/v1/exercises", () => HttpResponse.json([])));
+      await userEvent.type(input(), "Chicken Breas");
+      server.use(http.get("*/api/v1/foods", () => HttpResponse.json([])));
       await userEvent.clear(input());
-      await userEvent.type(input(), "Bnch Press");
-      await userEvent.click(await createRow("Bnch Press"));
+      await userEvent.type(input(), "Chiken Breast");
+      await userEvent.click(await createRow("Chiken Breast"));
 
       expect(
         await screen.findByRole("heading", { name: "Did you mean?" }),
       ).toBeInTheDocument();
       await userEvent.click(
-        screen.getByRole("button", { name: "Use Bench Press" }),
+        screen.getByRole("button", { name: "Use Chicken Breast" }),
       );
 
       expect(
-        await screen.findByText("Picked: Bench Press"),
+        await screen.findByText("Picked: Chicken Breast"),
       ).toBeInTheDocument();
     });
 
     it("creates anyway under the same id, with allow_similar", async () => {
       const calls: { id: unknown; allow_similar: boolean }[] = [];
       server.use(
-        http.get("*/api/v1/exercises", () => HttpResponse.json([])),
-        http.put("*/api/v1/exercises/:id", async ({ request, params }) => {
+        http.get("*/api/v1/foods", () => HttpResponse.json([])),
+        http.put("*/api/v1/foods/:id", async ({ request, params }) => {
           const body = (await request.json()) as {
             name: string;
             allow_similar: boolean;
@@ -274,7 +293,7 @@ describe("CatalogComboBox", () => {
           if (!body.allow_similar) {
             return conflict({
               type: "urn:health-tracker:problem:near-duplicate",
-              similar: [bench],
+              similar: [chicken],
             });
           }
           return HttpResponse.json(
@@ -285,16 +304,16 @@ describe("CatalogComboBox", () => {
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "Bench Press 2");
-      await userEvent.click(await createRow("Bench Press 2"));
+      await userEvent.type(input(), "Chicken Breast 2");
+      await userEvent.click(await createRow("Chicken Breast 2"));
       await userEvent.click(
         await screen.findByRole("button", {
-          name: 'Create "Bench Press 2" anyway',
+          name: 'Create "Chicken Breast 2" anyway',
         }),
       );
 
       expect(
-        await screen.findByText("Picked: Bench Press 2"),
+        await screen.findByText("Picked: Chicken Breast 2"),
       ).toBeInTheDocument();
       expect(calls.map(({ allow_similar }) => allow_similar)).toEqual([
         false,
@@ -305,53 +324,53 @@ describe("CatalogComboBox", () => {
 
     it("uses an exact match without asking", async () => {
       server.use(
-        http.get("*/api/v1/exercises", () => HttpResponse.json([])),
-        http.put("*/api/v1/exercises/:id", () =>
+        http.get("*/api/v1/foods", () => HttpResponse.json([])),
+        http.put("*/api/v1/foods/:id", () =>
           conflict({
             type: "urn:health-tracker:problem:exact-duplicate",
-            existing: bench,
+            existing: chicken,
           }),
         ),
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "bench press");
-      await userEvent.click(await createRow("bench press"));
+      await userEvent.type(input(), "chicken breast");
+      await userEvent.click(await createRow("chicken breast"));
 
       expect(
-        await screen.findByText("Picked: Bench Press"),
+        await screen.findByText("Picked: Chicken Breast"),
       ).toBeInTheDocument();
     });
 
     it("offers to unarchive an archived exact match", async () => {
-      const archived = { ...bench, archived: true };
+      const archived = { ...chicken, archived: true };
       server.use(
-        http.get("*/api/v1/exercises", () => HttpResponse.json([])),
-        http.put("*/api/v1/exercises/:id", () =>
+        http.get("*/api/v1/foods", () => HttpResponse.json([])),
+        http.put("*/api/v1/foods/:id", () =>
           conflict({
             type: "urn:health-tracker:problem:exact-duplicate",
             existing: archived,
           }),
         ),
-        http.patch("*/api/v1/exercises/:id", () => HttpResponse.json(bench)),
+        http.patch("*/api/v1/foods/:id", () => HttpResponse.json(chicken)),
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "bench press");
-      await userEvent.click(await createRow("bench press"));
+      await userEvent.type(input(), "chicken breast");
+      await userEvent.click(await createRow("chicken breast"));
       await userEvent.click(
-        await screen.findByRole("button", { name: "Unarchive Bench Press" }),
+        await screen.findByRole("button", { name: "Unarchive Chicken Breast" }),
       );
 
       expect(
-        await screen.findByText("Picked: Bench Press"),
+        await screen.findByText("Picked: Chicken Breast"),
       ).toBeInTheDocument();
     });
 
     it("shows a failed create", async () => {
       server.use(
-        http.get("*/api/v1/exercises", () => HttpResponse.json([])),
-        http.put("*/api/v1/exercises/:id", async () => {
+        http.get("*/api/v1/foods", () => HttpResponse.json([])),
+        http.put("*/api/v1/foods/:id", async () => {
           // A real round trip: the menu closes while the request is pending.
           await delay(20);
           return HttpResponse.json(
@@ -362,18 +381,18 @@ describe("CatalogComboBox", () => {
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "Row");
-      await userEvent.click(await createRow("Row"));
+      await userEvent.type(input(), "Rice");
+      await userEvent.click(await createRow("Rice"));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Unprocessable Content",
       );
-      expect(input()).toHaveValue("Row");
+      expect(input()).toHaveValue("Rice");
     });
 
     it("clears a failed create once something is picked", async () => {
       server.use(
-        http.put("*/api/v1/exercises/:id", async () => {
+        http.put("*/api/v1/foods/:id", async () => {
           await delay(20);
           return HttpResponse.json(
             { title: "Unprocessable Content", status: 422 },
@@ -383,20 +402,20 @@ describe("CatalogComboBox", () => {
       );
       renderAt("/", <Harness />);
 
-      await userEvent.type(input(), "Sq");
-      await userEvent.click(await createRow("Sq"));
+      await userEvent.type(input(), "Oa");
+      await userEvent.click(await createRow("Oa"));
       await screen.findByRole("alert");
-      await userEvent.type(input(), "u");
-      // Until the "Squ" search lands, the Squat on screen is the "Sq" one,
+      await userEvent.type(input(), "t");
+      // Until the "Oat" search lands, the Oats on screen is the "Oa" one,
       // about to be replaced: a click then lands on a row already gone.
       await waitFor(() => {
-        expect(api.queries.at(-1)).toBe("Squ");
+        expect(queries.at(-1)).toBe("Oat");
       });
       await userEvent.click(
-        await screen.findByRole("option", { name: "Squat" }),
+        await screen.findByRole("option", { name: "Oats" }),
       );
 
-      expect(await screen.findByText("Picked: Squat")).toBeInTheDocument();
+      expect(await screen.findByText("Picked: Oats")).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
   });

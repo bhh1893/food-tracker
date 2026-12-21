@@ -8,12 +8,10 @@ import { api, ApiError, unwrap } from "./client";
 // jsdom cannot navigate, so the tests check that a reload was asked for.
 vi.mock("../auth/reload");
 
-const listExercises = () => api.GET("/api/v1/exercises");
+const listFoods = () => api.GET("/api/v1/foods");
 
 function respondWith(body: string | null, init: ResponseInit) {
-  server.use(
-    http.get("*/api/v1/exercises", () => new HttpResponse(body, init)),
-  );
+  server.use(http.get("*/api/v1/foods", () => new HttpResponse(body, init)));
 }
 
 beforeEach(() => {
@@ -24,27 +22,27 @@ describe("requests", () => {
   it("calls the contract's path on the page's own origin", async () => {
     let requested = "";
     server.use(
-      http.get("*/api/v1/exercises", ({ request }) => {
+      http.get("*/api/v1/foods", ({ request }) => {
         requested = request.url;
         return HttpResponse.json([]);
       }),
     );
 
-    await listExercises();
+    await listFoods();
 
-    expect(requested).toBe(`${window.location.origin}/api/v1/exercises`);
+    expect(requested).toBe(`${window.location.origin}/api/v1/foods`);
   });
 
   it("carries no credential of its own", async () => {
     let header: string | null = "unset";
     server.use(
-      http.get("*/api/v1/exercises", ({ request }) => {
+      http.get("*/api/v1/foods", ({ request }) => {
         header = request.headers.get("Authorization");
         return HttpResponse.json([]);
       }),
     );
 
-    await listExercises();
+    await listFoods();
 
     expect(header).toBeNull();
   });
@@ -54,7 +52,7 @@ describe("an expired session", () => {
   it("reloads the page into sign-in on a 401", async () => {
     respondWith(null, { status: 401 });
 
-    await listExercises();
+    await listFoods();
 
     expect(reloadIntoSignIn).toHaveBeenCalledOnce();
   });
@@ -62,7 +60,7 @@ describe("an expired session", () => {
   it("does not reload on a 403, which is a signed-in User refused", async () => {
     respondWith(null, { status: 403 });
 
-    await listExercises();
+    await listFoods();
 
     expect(reloadIntoSignIn).not.toHaveBeenCalled();
   });
@@ -72,14 +70,14 @@ describe("unwrap", () => {
   it("returns the data of a success", async () => {
     respondWith("[]", { status: 200 });
 
-    await expect(unwrap(listExercises())).resolves.toEqual([]);
+    await expect(unwrap(listFoods())).resolves.toEqual([]);
   });
 
   it("throws the Problem Details of a failure", async () => {
     const problem = { type: "about:blank", title: "Conflict", status: 409 };
     respondWith(JSON.stringify(problem), { status: 409 });
 
-    await expect(unwrap(listExercises())).rejects.toMatchObject({ problem });
+    await expect(unwrap(listFoods())).rejects.toMatchObject({ problem });
   });
 
   it("builds a Problem when a proxy answers with HTML", async () => {
@@ -88,7 +86,7 @@ describe("unwrap", () => {
       statusText: "Bad Gateway",
     });
 
-    const error = await unwrap(listExercises()).catch((e: unknown) => e);
+    const error = await unwrap(listFoods()).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({

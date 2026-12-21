@@ -1,5 +1,5 @@
-// The pencil on a Meal or Session card's Edit button. The button carries the label
-// ("Edit Meal 1", "Edit Bench Press"), so the icon is hidden from screen readers.
+// The pencil on a Meal card's Edit button. The button carries the label ("Edit
+// Meal 1"), so the icon is hidden from screen readers.
 export function PencilIcon() {
   return (
     <svg

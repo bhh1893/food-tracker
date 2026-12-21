@@ -12,7 +12,7 @@ function subscribeToReturn(onChange: () => void) {
 const currentDay = () => toDay(new Date());
 
 // A home-screen app sits suspended overnight and resumes without reloading. Reading
-// the date again on return stops this morning's Sets from landing on yesterday.
+// the date again on return stops this morning's Meals from landing on yesterday.
 export function useToday() {
   return useSyncExternalStore(subscribeToReturn, currentDay);
 }

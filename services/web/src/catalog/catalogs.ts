@@ -1,6 +1,6 @@
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
-import { EXERCISE_DAYS_KEY, MEAL_DAYS_KEY } from "../history/queries";
+import { MEAL_DAYS_KEY } from "../history/queries";
 import { DEFAULT_CATEGORY } from "./restaurantCategory";
 
 export type CatalogRef = components["schemas"]["CatalogRef"];
@@ -39,22 +39,22 @@ export interface Rename {
   category?: Restaurant["category"];
 }
 
-// The three Catalogs share one API shape (ADR 0006): list, read, create, rename,
+// The Catalogs share one API shape (ADR 0006): list, read, create, rename,
 // archive, delete. One object per Catalog lets the combobox, the Profile pages and the
-// item sheet serve all three without knowing which. The paths stay literal, so
+// write hooks serve each without knowing which. The paths stay literal, so
 // openapi-fetch still type-checks each call.
 export interface Catalog {
-  // The cache key prefix. Entry writes invalidate it to reorder recents.
+  // The cache key prefix. Meal writes invalidate it to reorder recents.
   key: string;
   label: string;
   // The Profile page's title and path (ADR 0032).
   plural: string;
   page: string;
   placeholder: string;
-  // Cache key prefixes of the screens that show this Catalog's names inside Entries,
+  // Cache key prefixes of the screens that show this Catalog's names inside Meals,
   // so a rename or an archive reaches them.
   shownIn: readonly string[];
-  // Logging hides archived items; History and Profile show them on request.
+  // Logging hides archived items; Profile shows them on request.
   suggest: (
     q: string,
     limit: number,
@@ -67,60 +67,12 @@ export interface Catalog {
   remove: (id: string) => Promise<void>;
 }
 
-// Foods and Exercises refuse a field they do not have, so `category` never reaches them.
+// Foods refuse a field they do not have, so `category` never reaches them.
 const renameBody = ({ name, allowSimilar }: Rename) => ({
   name,
   allow_similar: allowSimilar,
 });
 const archiveBody = (archived: boolean) => ({ archived, allow_similar: false });
-
-export const exerciseCatalog: Catalog = {
-  key: "exercises",
-  label: "Exercise",
-  plural: "Exercises",
-  page: "/profile/exercises",
-  placeholder: "Search Exercises",
-  shownIn: ["exercise-entries", EXERCISE_DAYS_KEY],
-  suggest: (q, limit, includeArchived) =>
-    unwrap(
-      api.GET("/api/v1/exercises", {
-        params: { query: { q, limit, include_archived: includeArchived } },
-      }),
-    ),
-  get: (id) =>
-    unwrap(
-      api.GET("/api/v1/exercises/{item_id}", {
-        params: { path: { item_id: id } },
-      }),
-    ),
-  create: ({ id, name, allowSimilar }) =>
-    unwrap(
-      api.PUT("/api/v1/exercises/{item_id}", {
-        params: { path: { item_id: id } },
-        body: { name, allow_similar: allowSimilar },
-      }),
-    ),
-  rename: (id, change) =>
-    unwrap(
-      api.PATCH("/api/v1/exercises/{item_id}", {
-        params: { path: { item_id: id } },
-        body: renameBody(change),
-      }),
-    ),
-  setArchived: (id, archived) =>
-    unwrap(
-      api.PATCH("/api/v1/exercises/{item_id}", {
-        params: { path: { item_id: id } },
-        body: archiveBody(archived),
-      }),
-    ),
-  remove: (id) =>
-    unwrap(
-      api.DELETE("/api/v1/exercises/{item_id}", {
-        params: { path: { item_id: id } },
-      }),
-    ),
-};
 
 export const foodCatalog: Catalog = {
   key: "foods",
@@ -228,4 +180,4 @@ export const restaurantCatalog: Catalog = {
 };
 
 // In Profile's menu order (ADR 0032).
-export const CATALOGS = [foodCatalog, restaurantCatalog, exerciseCatalog];
+export const CATALOGS = [foodCatalog, restaurantCatalog];

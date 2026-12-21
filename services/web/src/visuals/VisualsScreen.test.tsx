@@ -5,11 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { addDays, formatDay, toDay } from "../lib/day";
 import type { DayTotal } from "../nutrition/totals";
-import type { ExerciseSession } from "../exercise/sessions";
-import { aMeal, bench } from "../test-handlers";
+import { aMeal } from "../test-handlers";
 import { renderAt } from "../test-render";
 import { server } from "../test-server";
-import { fetchSessions } from "../dashboards/queries";
 import { VisualsScreen } from "./VisualsScreen";
 
 const today = toDay(new Date());
@@ -26,19 +24,10 @@ const aTotal = (day: string, fields: Partial<DayTotal> = {}): DayTotal => ({
   ...fields,
 });
 
-const aSession = (day: string, weight: number | null): ExerciseSession => ({
-  day,
-  sets: [
-    { number: 1, reps: 5, weight_lb: weight },
-    { number: 2, reps: 5, weight_lb: weight },
-  ],
-});
-
 // Stands in for the endpoints the screen reads. Like the API, it filters by the
 // inclusive Day range and answers newest first.
 function fakeDashboardApi({
   totals = [] as DayTotal[],
-  sessions = [] as ExerciseSession[],
   restaurantDayKcal = 5000,
 }) {
   const requests: URL[] = [];
@@ -77,15 +66,6 @@ function fakeDashboardApi({
         next_cursor: null,
       });
     }),
-    http.get("*/api/v1/exercises/:id/sessions", ({ request }) => {
-      const url = new URL(request.url);
-      requests.push(url);
-      const limit = Number(url.searchParams.get("limit"));
-      return HttpResponse.json(
-        sessions.filter(inRange(url)).toSorted(newestFirst).slice(0, limit),
-      );
-    }),
-    http.get("*/api/v1/exercises", () => HttpResponse.json([bench])),
   );
   const calls = (path: string) =>
     requests.filter((url) => url.pathname.endsWith(path));
@@ -121,31 +101,30 @@ async function tableRows(title: string) {
     );
 }
 
-const benchUrl = `id=${bench.id}&name=Bench+Press`;
-
 describe("the Visuals frame", () => {
-  it("opens on the Meals charts over 30 days, with no Exercise picker", async () => {
+  it("opens on the charts over 30 days, with no kind switch", async () => {
     fakeDashboardApi({ totals: [aTotal(daysAgo(1))] });
     renderAt("/visuals", <VisualsScreen />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Visuals" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Meals" })).toBeChecked();
     expect(range()).toHaveValue("30d");
     expect(
-      screen.queryByRole("combobox", { name: "Exercise" }),
+      screen.queryByRole("radiogroup", { name: "Kind" }),
     ).not.toBeInTheDocument();
     expect(await viewSwitch("Calories per Day")).toBeInTheDocument();
   });
 
-  it("reads an old /dashboards query as it was written", async () => {
-    fakeDashboardApi({ sessions: [aSession(daysAgo(1), 135)] });
-    renderAt(`/visuals?range=90d&${benchUrl}`, <VisualsScreen />);
+  it("reads an old /dashboards query, ignoring what it no longer shows", async () => {
+    fakeDashboardApi({ totals: [aTotal(daysAgo(1))] });
+    renderAt(
+      "/visuals?tab=old&id=e1&name=Old+pick&range=90d",
+      <VisualsScreen />,
+    );
 
-    expect(screen.getByRole("radio", { name: "Exercise" })).toBeChecked();
     expect(range()).toHaveValue("90d");
-    expect(await viewSwitch("Top Set weight")).toBeInTheDocument();
+    expect(await viewSwitch("Calories per Day")).toBeInTheDocument();
   });
 });
 
@@ -242,107 +221,5 @@ describe("the Meals Dashboard", () => {
     expect(
       await screen.findByText("No Meals in this range."),
     ).toBeInTheDocument();
-  });
-});
-
-describe("the Exercise Dashboard", () => {
-  it("asks for an Exercise first, then charts its top Set and volume", async () => {
-    const api = fakeDashboardApi({
-      sessions: [aSession(daysAgo(2), 145), aSession(daysAgo(9), 135)],
-    });
-    renderAt("/visuals?tab=exercise&range=90d", <VisualsScreen />);
-    expect(
-      screen.getByText("Pick an Exercise to see its charts."),
-    ).toBeInTheDocument();
-
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Exercise" }),
-      "ben",
-    );
-    await userEvent.click(
-      await screen.findByRole("option", { name: "Bench Press" }),
-    );
-
-    expect(await tableRows("Top Set weight")).toEqual([
-      [formatDay(daysAgo(2)), "145 lb", "145 lb × 5, 2 Sets"],
-      [formatDay(daysAgo(9)), "135 lb", "135 lb × 5, 2 Sets"],
-    ]);
-    expect(await tableRows("Volume")).toEqual([
-      [formatDay(daysAgo(2)), "1,450 lb", "2 Sets"],
-      [formatDay(daysAgo(9)), "1,350 lb", "2 Sets"],
-    ]);
-    expect(tile("Sessions")).toHaveTextContent("2");
-    expect(tile("Best top Set")).toHaveTextContent("145 lb × 5");
-    expect(tile("Change")).toHaveTextContent("+10 lb");
-    expect(url()).toHaveTextContent(`/visuals?range=90d&${benchUrl}`);
-    const request = api.calls("/sessions").at(-1);
-    expect(request?.searchParams.get("from")).toBe(daysAgo(89));
-    expect(request?.searchParams.get("to")).toBe(today);
-  });
-
-  it("charts a bodyweight Exercise by reps, with no volume", async () => {
-    fakeDashboardApi({
-      sessions: [aSession(daysAgo(1), null), aSession(daysAgo(5), null)],
-    });
-    renderAt(`/visuals?${benchUrl}`, <VisualsScreen />);
-
-    expect(await tableRows("Top Set reps")).toEqual([
-      [formatDay(daysAgo(1)), "5 reps", "BW × 5, 2 Sets"],
-      [formatDay(daysAgo(5)), "5 reps", "BW × 5, 2 Sets"],
-    ]);
-    expect(
-      screen.queryByRole("radiogroup", { name: "Volume view" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("says when the range has no Sessions", async () => {
-    fakeDashboardApi({ sessions: [aSession(daysAgo(50), 135)] });
-    renderAt(`/visuals?${benchUrl}`, <VisualsScreen />);
-
-    expect(
-      await screen.findByText("No Sessions in this range."),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps the Exercise and range when switching tabs", async () => {
-    fakeDashboardApi({ sessions: [aSession(daysAgo(1), 135)] });
-    renderAt(`/visuals?range=60d&${benchUrl}`, <VisualsScreen />);
-
-    await userEvent.click(screen.getByRole("radio", { name: "Meals" }));
-    expect(url()).toHaveTextContent(`/visuals?tab=meals&range=60d&${benchUrl}`);
-    await userEvent.click(screen.getByRole("radio", { name: "Exercise" }));
-
-    expect(screen.getByRole("combobox", { name: "Exercise" })).toHaveValue(
-      "Bench Press",
-    );
-    expect(await viewSwitch("Top Set weight")).toBeInTheDocument();
-  });
-
-  it("shows a failed load as a Problem", async () => {
-    fakeDashboardApi({});
-    server.use(
-      http.get("*/api/v1/exercises/:id/sessions", () =>
-        HttpResponse.json({ title: "Not Found", status: 404 }, { status: 404 }),
-      ),
-    );
-    renderAt(`/visuals?${benchUrl}`, <VisualsScreen />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Not Found");
-  });
-});
-
-describe("fetchSessions", () => {
-  it("reads past the API's page of 200 by asking for Sessions before the oldest", async () => {
-    const sessions = Array.from({ length: 450 }, (_, n) =>
-      aSession(addDays("2026-11-15", -n), 135),
-    );
-    const api = fakeDashboardApi({ sessions });
-
-    const all = await fetchSessions("e1", null, "2026-11-15");
-
-    expect(all.map(({ day }) => day)).toEqual(sessions.map(({ day }) => day));
-    expect(
-      api.calls("/sessions").map((url) => url.searchParams.get("to")),
-    ).toEqual(["2026-11-15", "2026-04-29", "2025-10-11"]);
   });
 });

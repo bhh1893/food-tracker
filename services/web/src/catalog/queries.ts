@@ -14,7 +14,7 @@ export const LIST_LIMIT = 1000;
 
 // Every key starts with the Catalog's own, so invalidating [catalog.key] after any
 // write refreshes suggestions, Profile's list and an open sheet together. Suggestions
-// are [key, q, includeArchived]; the list and an item put an object second, so no
+// are [key, q]; the list and an item put an object second, so no
 // typed q can land in their slot.
 const listKey = (catalog: Catalog, includeArchived: boolean) => [
   catalog.key,
@@ -22,16 +22,13 @@ const listKey = (catalog: Catalog, includeArchived: boolean) => [
 ];
 export const itemKey = (catalog: Catalog, id: string) => [catalog.key, { id }];
 
-export function useSuggestions(
-  catalog: Catalog,
-  q: string,
-  includeArchived: boolean,
-) {
+// What logging offers, so never an archived item.
+export function useSuggestions(catalog: Catalog, q: string) {
   return useQuery({
-    // q in the key means a slow answer for "ben" can never replace the one for
-    // "bench": each lands in its own cache slot (ADR 0008).
-    queryKey: [catalog.key, q, includeArchived],
-    queryFn: () => catalog.suggest(q, SUGGESTION_LIMIT, includeArchived),
+    // q in the key means a slow answer for "oa" can never replace the one for
+    // "oats": each lands in its own cache slot (ADR 0008).
+    queryKey: [catalog.key, q],
+    queryFn: () => catalog.suggest(q, SUGGESTION_LIMIT, false),
   });
 }
 
@@ -75,7 +72,7 @@ export function useCreateItem(catalog: Catalog) {
 }
 
 // The logging combobox's "Unarchive X". Only the Catalog asks again: the open Day's
-// feed may hold an optimistic Entry that a refetch now would drop.
+// feed may hold an optimistic Meal that a refetch now would drop.
 export function useUnarchiveItem(catalog: Catalog) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -106,7 +103,7 @@ export function useSetArchived(catalog: Catalog, id: string) {
   });
 }
 
-// Only a never-used item can go (the API answers 409 otherwise), so no Entry shows
+// Only a never-used item can go (the API answers 409 otherwise), so no Meal shows
 // it and only the Catalog's own lists need to ask again.
 export function useDeleteItem(catalog: Catalog, id: string) {
   const queryClient = useQueryClient();

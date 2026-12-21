@@ -6,7 +6,6 @@ import { CATALOGS } from "./catalog/catalogs";
 import { PendingScreen } from "./auth/PendingScreen";
 import { SignupClosedScreen } from "./auth/SignupClosedScreen";
 import { ProblemAlert } from "./components/ProblemAlert";
-import { ExerciseWindow } from "./exercise/ExerciseWindow";
 import { HistoryScreen } from "./history/HistoryScreen";
 import { SearchRedirect } from "./history/SearchRedirect";
 import { MealsWindow } from "./meals/MealsWindow";
@@ -91,9 +90,8 @@ export function App() {
         element={<RedirectKeepingQuery to="/visuals" />}
       />
       <Route element={<AppShell />}>
-        {/* Add */}
+        {/* Home */}
         <Route element={<WindowLayout />}>
-          <Route path="/exercise" element={<ExerciseWindow />} />
           <Route path="/meals" element={<MealsWindow />} />
         </Route>
         {/* History */}

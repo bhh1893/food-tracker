@@ -29,7 +29,7 @@ export function tabOf(pathname: string): Tab | null {
   if (under(pathname, "/history")) {
     return "history";
   }
-  if (under(pathname, "/exercise") || under(pathname, "/meals")) {
+  if (under(pathname, "/meals")) {
     return "home";
   }
   if (under(pathname, "/visuals")) {

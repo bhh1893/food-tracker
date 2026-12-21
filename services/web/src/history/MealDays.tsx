@@ -41,7 +41,6 @@ export function MealDays({ from, to, q, category }: MealDaysProps) {
         <DayRow
           key={day.day}
           day={day.day}
-          homePath="/meals"
           // A Restaurant Day is any Day with a Restaurant Meal (ADR 0023). Its
           // badges name its Categories (ADR 0041).
           categories={dayCategories(day)}

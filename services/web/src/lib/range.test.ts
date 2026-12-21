@@ -1,23 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { parseKindQuery, rangeStart, toKindParams } from "./kindQuery";
+import { parseRange, rangeStart, toRangeParams } from "./range";
 
-const parse = (search: string) => parseKindQuery(new URLSearchParams(search));
+const parse = (search: string) => parseRange(new URLSearchParams(search));
 
-describe("the kind, Range and Exercise in the URL", () => {
-  it("ignores params that belong to one screen only", () => {
-    expect(parse("q=chicken&category=boba&dash=open")).toEqual({
-      tab: "meals",
-      range: "30d",
-      exercise: null,
-    });
-  });
+describe("the Range in the URL", () => {
+  it.each(["", "tab=meals&id=e1&name=Old", "range=2w"])(
+    "opens %j on 30 days",
+    (search) => {
+      expect(parse(search)).toBe("30d");
+    },
+  );
 
-  it.each(["", "tab=exercise", "range=1y", "tab=meals&id=e1&name=Squat"])(
+  it.each(["", "range=7d", "range=1y", "range=all"])(
     "round-trips %j",
     (search) => {
-      const query = parse(search);
-      expect(toKindParams(query).toString()).toBe(search);
+      expect(toRangeParams(parse(search)).toString()).toBe(search);
     },
   );
 });
