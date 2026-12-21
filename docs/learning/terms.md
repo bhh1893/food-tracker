@@ -760,3 +760,4 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **`theme-color`**: a `<meta>` tag whose color the phone may paint on its own status bar; it takes a plain color, not a CSS variable, so JavaScript has to copy the design token into it when the screen changes.
 - **Single source of truth**: one place decides a fact and everything else asks it, e.g. `usePanelTone()` for the panel, the bar and the status bar, so the three cannot disagree.
 - **When to share a component**: share a piece when two callers must change together (the panel, the main button), and leave alike-looking code apart when each may change for its own reasons; a wrong shared piece costs more to undo than a copy.
+- **Lossy downgrade**: a migration's reverse step that restores the structure (tables, constraints, indexes) but not the rows, so undoing a drop still needs a backup; this is why a destructive step ships alone and last.

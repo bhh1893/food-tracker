@@ -17,8 +17,17 @@ def plain_url(url: URL) -> str:
 
 def alembic_upgrade(owner_url: URL, revision: str = "head") -> None:
     """Migrates the way the migration Job does: the real command, as the owner role."""
+    _alembic(owner_url, "upgrade", revision)
+
+
+def alembic_downgrade(owner_url: URL, revision: str) -> None:
+    """The Job never does this: it is for a person undoing a migration by hand."""
+    _alembic(owner_url, "downgrade", revision)
+
+
+def _alembic(owner_url: URL, command: str, revision: str) -> None:
     subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", revision],
+        [sys.executable, "-m", "alembic", command, revision],
         cwd=SERVICE_DIR,
         env={**os.environ, "DATABASE_URL": plain_url(owner_url)},
         check=True,

@@ -106,15 +106,6 @@ def test_cannot_add_to_another_users_meal(session: Session, user: UUID, other_us
     assert_rejected(caught, FOREIGN_KEY_VIOLATION, "food_entries_meal_id_user_id_fkey")
 
 
-def test_cannot_log_another_users_exercise(session: Session, user: UUID, other_user: UUID) -> None:
-    exercise = insert(session, "exercises", user_id=other_user, name="Squat")
-
-    with pytest.raises(IntegrityError) as caught:
-        insert(session, "exercise_entries", user_id=user, exercise_id=exercise, reps=5, **WHEN)
-
-    assert_rejected(caught, FOREIGN_KEY_VIOLATION, "exercise_entries_exercise_id_user_id_fkey")
-
-
 def test_cannot_use_another_users_restaurant(
     session: Session, user: UUID, other_user: UUID
 ) -> None:
@@ -252,7 +243,7 @@ def test_meal_with_food_entries_cannot_change_kind(session: Session, user: UUID)
     assert_rejected(caught, FOREIGN_KEY_VIOLATION, "food_entries_meal_id_meal_kind_fkey")
 
 
-@pytest.mark.parametrize("table", ["foods", "exercises", "restaurants"])
+@pytest.mark.parametrize("table", ["foods", "restaurants"])
 def test_duplicate_name_is_rejected_ignoring_case(session: Session, user: UUID, table: str) -> None:
     insert(session, table, user_id=user, name="Brown Rice")
 
@@ -286,16 +277,6 @@ def test_used_food_cannot_be_deleted(session: Session, user: UUID) -> None:
         session.execute(text("DELETE FROM foods WHERE id = :id"), {"id": food})
 
     assert_rejected(caught, RESTRICT_VIOLATION, "food_entries_food_id_user_id_fkey")
-
-
-def test_used_exercise_cannot_be_deleted(session: Session, user: UUID) -> None:
-    exercise = insert(session, "exercises", user_id=user, name="Squat")
-    insert(session, "exercise_entries", user_id=user, exercise_id=exercise, reps=5, **WHEN)
-
-    with pytest.raises(IntegrityError) as caught:
-        session.execute(text("DELETE FROM exercises WHERE id = :id"), {"id": exercise})
-
-    assert_rejected(caught, RESTRICT_VIOLATION, "exercise_entries_exercise_id_user_id_fkey")
 
 
 def test_used_restaurant_cannot_be_deleted(session: Session, user: UUID) -> None:
@@ -376,32 +357,6 @@ def test_restaurant_category_cannot_be_null(session: Session, user: UUID) -> Non
 
 
 @pytest.mark.parametrize(
-    ("values", "constraint"),
-    [
-        ({"reps": 0}, "exercise_entries_reps_check"),
-        ({"reps": 5, "weight_lb": 0}, "exercise_entries_weight_lb_check"),
-    ],
-)
-def test_exercise_entry_values_are_checked(
-    session: Session, user: UUID, values: dict[str, Any], constraint: str
-) -> None:
-    exercise = insert(session, "exercises", user_id=user, name="Squat")
-
-    with pytest.raises(IntegrityError) as caught:
-        insert(session, "exercise_entries", user_id=user, exercise_id=exercise, **values, **WHEN)
-
-    assert_rejected(caught, CHECK_VIOLATION, constraint)
-
-
-def test_bodyweight_set_has_no_weight(session: Session, user: UUID) -> None:
-    exercise = insert(session, "exercises", user_id=user, name="Pull-up")
-
-    insert(session, "exercise_entries", user_id=user, exercise_id=exercise, reps=8, **WHEN)
-
-    assert session.scalar(text("SELECT weight_lb FROM exercise_entries")) is None
-
-
-@pytest.mark.parametrize(
     "statement",
     [
         "DROP TABLE meals",
@@ -409,7 +364,7 @@ def test_bodyweight_set_has_no_weight(session: Session, user: UUID) -> None:
         "ALTER TABLE meals DISABLE TRIGGER ALL",
         "DROP INDEX foods_user_name_key",
         "CREATE INDEX sneaky ON foods (name)",
-        "TRUNCATE exercise_entries",
+        "TRUNCATE food_entries",
     ],
 )
 def test_api_rw_cannot_weaken_the_schema(api_rw_engine: Engine, statement: str) -> None:
@@ -423,15 +378,12 @@ def test_api_rw_cannot_weaken_the_schema(api_rw_engine: Engine, statement: str) 
     ("index", "definition"),
     [
         ("meals_user_day", "(user_id, day, occurred_at, id)"),
-        ("exercise_entries_user_day", "(user_id, day, occurred_at, id)"),
-        ("exercise_entries_user_exercise_day", "(user_id, exercise_id, day, occurred_at, id)"),
         ("food_entries_meal", "(meal_id)"),
         ("food_entries_user_food", "(user_id, food_id) INCLUDE (meal_id)"),
         # ADR 0034. A Meal's own rows are found through the UNIQUE (meal_id, restaurant_id) key.
         ("meal_restaurants_meal_id_restaurant_id_key", "(meal_id, restaurant_id)"),
         ("meal_restaurants_user_restaurant", "(user_id, restaurant_id) INCLUDE (meal_id)"),
         ("foods_name_trgm", "gin (lower(name) gin_trgm_ops)"),
-        ("exercises_name_trgm", "gin (lower(name) gin_trgm_ops)"),
         ("restaurants_name_trgm", "gin (lower(name) gin_trgm_ops)"),
         ("reference_foods_name_trgm", "gin (lower(name) gin_trgm_ops)"),
     ],
