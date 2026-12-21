@@ -22,6 +22,8 @@ import { nameClashOf } from "../catalog/nameClash";
 import { Sheet } from "../components/Sheet";
 import { ClearIcon } from "../components/ClearIcon";
 import { NumberField, TextField } from "../components/Fields";
+import { fieldBoxClass } from "../components/formStyles";
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 import { uuidv7 } from "../lib/uuidv7";
@@ -271,13 +273,9 @@ function FoodForm({ food, onClose, onOpen }: FoodFormProps) {
         >
           Cancel
         </Button>
-        <Button
-          type="submit"
-          className="rounded-xl bg-action p-3 text-base font-semibold text-on-fill data-disabled:bg-disabled"
-          isDisabled={write.isPending}
-        >
+        <MainButton type="submit" isDisabled={write.isPending}>
           Save
-        </Button>
+        </MainButton>
       </div>
     </form>
   );
@@ -321,7 +319,9 @@ function ReferenceSearch({ onPick }: ReferenceSearchProps) {
         <Label className="text-sm font-semibold text-muted">
           Fill from reference
         </Label>
-        <div className="flex rounded-xl border border-field bg-card focus-within:ring-2 focus-within:ring-action">
+        <div
+          className={`flex ${fieldBoxClass} focus-within:ring-2 focus-within:ring-action`}
+        >
           <Input
             className="w-full min-w-0 rounded-xl bg-transparent p-3 text-base outline-none"
             placeholder="Search"

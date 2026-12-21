@@ -4,7 +4,7 @@ import { fieldClass, labelClass } from "./formStyles";
 interface RangeSelectProps {
   value: RangeName;
   onChange: (range: RangeName) => void;
-  // Sizes the label within its row, such as basis-1/4 beside a search field.
+  // Sizes the label within its row, such as shrink-0 beside a search field.
   className?: string;
 }
 

@@ -1,34 +1,40 @@
 import { useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
+import { panelTone, type Tone } from "../components/tones";
 import { TABS, tabOf, type Tab } from "./tabs";
+import { usePanelTone } from "./usePanelTone";
+import { useThemeColor } from "./useThemeColor";
 
+// The pill behind the active tab's icon: dark on green and pink, and white on brown,
+// where a dark one would hardly show.
+const PILLS: Record<Tone, string> = {
+  food: "bg-food-button text-on-fill",
+  restaurant: "bg-restaurant-button text-on-fill",
+  profile: "bg-card text-action",
+};
+
+// Solid shapes. "evenodd" turns a shape drawn inside another into a hole.
 const ICONS: Record<Tab, ReactNode> = {
   // A clock: what already happened.
   history: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </>
+    <path
+      fillRule="evenodd"
+      d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM11 6.5h2v5l3.4 2.3-1.1 1.6L11 12.6Z"
+    />
   ),
   // A house: where the app opens, and where today is logged.
   home: (
-    <>
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" />
-    </>
+    <path d="M11.3 2.6a1 1 0 0 1 1.4 0l8.6 7.6a1.5 1.5 0 0 1 .5 1.1V20a2 2 0 0 1-2 2H15v-6.5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1V22H4.2a2 2 0 0 1-2-2v-8.7a1.5 1.5 0 0 1 .5-1.1Z" />
   ),
-  // A trend line on axes: how it is going.
+  // The area under a rising trend line: how it is going.
   visuals: (
-    <>
-      <path d="M4 20V4M4 20h16" />
-      <path d="m7 15 4-4 3 3 5-6" />
-    </>
+    <path d="M2.5 14.5 8 8.5l5 4.5 8.5-9.5V20a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 20Z" />
   ),
   profile: (
     <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21a8 8 0 0 1 16 0" />
+      <circle cx="12" cy="7.5" r="5" />
+      <path d="M2.5 22a9.5 8 0 0 1 19 0Z" />
     </>
   ),
 };
@@ -45,6 +51,8 @@ export function AppShell() {
   const { pathname, search } = useLocation();
   const here = `${pathname}${search}`;
   const active = tabOf(pathname);
+  const tone = usePanelTone();
+  useThemeColor(tone);
 
   // Each tab's last place, so leaving Home on a past Day and coming back returns to
   // it. React state, not storage: a fresh launch opens every tab at its root.
@@ -59,19 +67,25 @@ export function AppShell() {
   return (
     // At least one screen tall, so on a short page the bar still sits at the bottom.
     <div className="flex min-h-dvh flex-col">
+      {/* Where the page is drawn under the phone's status bar, this keeps the panel's
+          color there even after the panel has scrolled away. No height elsewhere. */}
+      <div
+        aria-hidden="true"
+        className={`fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] ${panelTone[tone]}`}
+      />
       {/* A block, not a flex item, so each screen lays itself out as before. */}
       <div className="flex-1">
         <Outlet />
       </div>
       {/* Sticky, not fixed: it keeps its place in the page, so the end of the page
-          scrolls clear of it with no padding that guesses its height. The strip is
-          full width but lets taps through; only the pill takes them. z-40 sits under
-          Sheet's z-50, so sheets and dialogs cover the bar. */}
-      <div className="pointer-events-none sticky bottom-0 z-40 flex justify-center pb-(--tab-bar-lift)">
-        <nav
-          aria-label="Tabs"
-          className="pointer-events-auto flex h-(--tab-bar-height) gap-1 rounded-full bg-card p-1 shadow-lg ring-1 ring-ink/10"
-        >
+          scrolls clear of it with no padding that guesses its height. The padding
+          below the tabs holds them clear of the home indicator, in the bar's color.
+          z-40 sits under Sheet's z-50, so sheets and dialogs cover the bar. */}
+      <nav
+        aria-label="Tabs"
+        className={`sticky bottom-0 z-40 rounded-t-4xl pb-(--tab-bar-lift) ${panelTone[tone]}`}
+      >
+        <div className="mx-auto grid h-(--tab-bar-height) max-w-md grid-cols-4 px-2">
           {TABS.map(({ id, label, root }) => {
             const isActive = id === active;
             return (
@@ -80,30 +94,26 @@ export function AppShell() {
                 // Tapping the tab you are on resets it to its root.
                 to={isActive ? root : memory[id]}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex w-18 flex-col items-center justify-center gap-0.5 rounded-full px-3 py-1.5 text-xs ${
-                  isActive
-                    ? "bg-action-soft font-semibold text-on-inset"
-                    : "text-faint"
-                }`}
+                className="flex flex-col items-center justify-center gap-0.5 text-xs font-semibold"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                <span
+                  className={`rounded-full px-4 py-1 ${isActive ? PILLS[tone] : ""}`}
                 >
-                  {ICONS[id]}
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-6"
+                    fill="currentColor"
+                  >
+                    {ICONS[id]}
+                  </svg>
+                </span>
                 {label}
               </Link>
             );
           })}
-        </nav>
-      </div>
+        </div>
+      </nav>
     </div>
   );
 }

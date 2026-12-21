@@ -5,6 +5,7 @@ import { labelClass } from "../components/formStyles";
 import { Segments } from "../components/Segments";
 import { Sheet } from "../components/Sheet";
 import { TextField } from "../components/Fields";
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { uuidv7 } from "../lib/uuidv7";
 import {
@@ -178,13 +179,9 @@ function NameForm({ item, onClose, onOpen }: NameFormProps) {
         >
           Cancel
         </Button>
-        <Button
-          type="submit"
-          className="rounded-xl bg-action p-3 text-base font-semibold text-on-fill data-disabled:bg-disabled"
-          isDisabled={write.isPending}
-        >
+        <MainButton type="submit" isDisabled={write.isPending}>
           Save
-        </Button>
+        </MainButton>
       </div>
     </form>
   );

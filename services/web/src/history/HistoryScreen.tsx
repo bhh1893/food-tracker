@@ -4,6 +4,7 @@ import { CategoryChips } from "../catalog/CategoryChips";
 import { useToday } from "../lib/useToday";
 import { RangeSelect } from "../components/RangeSelect";
 import { rangeStart } from "../lib/range";
+import { Panel } from "../shell/Panel";
 import { MealDays } from "./MealDays";
 import { MealFilter } from "./MealFilter";
 import {
@@ -27,23 +28,15 @@ export function HistoryScreen() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pb-4">
-      {/* Pinned down to the filters while the Days scroll under it (ADR 0033),
-          like a Catalog page: sticky, so the page keeps one scroll and the phone's
-          own gestures (tap the status bar to go to the top). It owns the page's
-          top padding, so nothing shows above it once stuck, and an opaque
-          background hides the rows passing under. z-10 stays under the tab bar
-          (z-40) and sheets (z-50). */}
-      <div className="sticky top-0 z-10 flex flex-col gap-4 border-b border-edge bg-page pt-4 pb-4">
-        {/* No Back link: History is the tab's root, and the bar leaves it. */}
-        <h1 className="text-center text-xl font-semibold text-action-ink">
-          History
-        </h1>
-
-        {/* The search field takes three quarters of the row, the Range the last
-            quarter. Both have a label above, so their boxes line up. */}
+    <main>
+      {/* Pinned down to the filters while the Days scroll under it (ADR 0033). No
+          Back link: History is the tab's root, and the bar leaves it. */}
+      <Panel title="History" pinned>
+        {/* The Range is as wide as its longest option, so none is cut off, and the
+            search field takes the rest. Both have a label above, so their boxes
+            line up. */}
         <div className="flex gap-2">
-          <div className="min-w-0 basis-3/4">
+          <div className="min-w-0 flex-1">
             <MealFilter
               value={query.q}
               onCommit={(q) => {
@@ -56,7 +49,7 @@ export function HistoryScreen() {
             onChange={(range) => {
               update({ range });
             }}
-            className="basis-1/4"
+            className="shrink-0"
           />
         </div>
 
@@ -74,17 +67,19 @@ export function HistoryScreen() {
             }}
           />
         </div>
-      </div>
+      </Panel>
 
-      {/* Keyed on the Range and the filters, so each new list starts with every Day
-          closed, like a first visit. */}
-      <MealDays
-        key={`${from ?? "all"} ${query.q} ${query.category ?? ""}`}
-        from={from}
-        to={today}
-        q={query.q}
-        category={query.category}
-      />
+      <div className="mx-auto max-w-md p-4">
+        {/* Keyed on the Range and the filters, so each new list starts with every Day
+            closed, like a first visit. */}
+        <MealDays
+          key={`${from ?? "all"} ${query.q} ${query.category ?? ""}`}
+          from={from}
+          to={today}
+          q={query.q}
+          category={query.category}
+        />
+      </div>
     </main>
   );
 }

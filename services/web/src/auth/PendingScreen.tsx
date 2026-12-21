@@ -1,5 +1,4 @@
-import { Button } from "react-aria-components";
-
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { SignOutLink } from "./SignOutLink";
 
@@ -32,13 +31,9 @@ export function PendingScreen({
         use the app.
       </p>
       {error !== null && <ProblemAlert error={error} />}
-      <Button
-        className="rounded-xl bg-action px-4 py-3 text-base text-on-fill data-[disabled]:bg-disabled data-[pressed]:bg-action-pressed"
-        isDisabled={checking}
-        onPress={onCheckAgain}
-      >
+      <MainButton isDisabled={checking} onPress={onCheckAgain}>
         {checking ? "Checking..." : "Check again"}
-      </Button>
+      </MainButton>
       <SignOutLink />
     </main>
   );

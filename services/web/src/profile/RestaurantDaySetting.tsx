@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Input, Label, NumberField } from "react-aria-components";
+import { Input, Label, NumberField } from "react-aria-components";
 
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { fieldClass, labelClass } from "../components/formStyles";
 import { useSetRestaurantDayKcal } from "./queries";
@@ -37,13 +38,12 @@ export function RestaurantDaySetting({ saved }: { saved: number }) {
           <Label>Restaurant Day calories</Label>
           <Input className={fieldClass} inputMode="numeric" />
         </NumberField>
-        <Button
+        <MainButton
           type="submit"
           isDisabled={!valid || kcal === saved || save.isPending}
-          className="rounded-xl bg-action px-4 py-3 text-base text-on-fill data-disabled:bg-disabled"
         >
           Save
-        </Button>
+        </MainButton>
       </div>
       <p className="text-sm text-muted">
         Any Day with a Restaurant Meal counts as this many calories, whatever
