@@ -1,14 +1,22 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { delay, http, HttpResponse } from "msw";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { addDays, formatDay, toDay } from "../lib/day";
 import type { DayTotal } from "../nutrition/totals";
 import { aMeal } from "../test-handlers";
 import { renderAt } from "../test-render";
 import { server } from "../test-server";
+import { loadDashboard } from "./loadDashboard";
 import { VisualsScreen } from "./VisualsScreen";
+
+// The chart library takes seconds to import on a busy machine, longer than findBy*
+// waits, so the first test to show a chart would fail for its place in the file.
+// VisualsScreen.lazy.test.tsx checks when the screen itself asks for the chunk.
+beforeAll(async () => {
+  await loadDashboard();
+});
 
 const today = toDay(new Date());
 const daysAgo = (n: number) => addDays(today, -n);
@@ -74,6 +82,7 @@ function fakeDashboardApi({
 
 const url = () => screen.getByLabelText("url");
 const range = () => screen.getByRole("combobox", { name: "Range" });
+const average = () => screen.getByRole("region", { name: "Average per Day" });
 const tile = (label: string) => {
   const term = screen.getByText(label, { selector: "dt" });
   // The tile is the <div> holding the label and its value.
@@ -143,8 +152,8 @@ describe("the Meals Dashboard", () => {
       [formatDay(daysAgo(1)), "2,400 cal", "P 150 g · C 200 g · F 60 g"],
       [formatDay(daysAgo(3)), "1,600 cal", "P 150 g · C 200 g · F 60 g"],
     ]);
-    expect(tile("avg")).toHaveTextContent("2,000 cal");
-    expect(tile("avg")).toHaveTextContent("2 days");
+    expect(average()).toHaveTextContent("2,000 cal");
+    expect(average()).toHaveTextContent("over 2 days");
     const [request] = api.calls("/days");
     expect(request?.searchParams.get("from")).toBe(daysAgo(29));
     expect(request?.searchParams.get("to")).toBe(today);
@@ -214,6 +223,49 @@ describe("the Meals Dashboard", () => {
     ).toEqual([today, daysAgo(400)]);
   });
 
+  it("holds the average's place while the numbers load", async () => {
+    server.use(
+      http.get("*/api/v1/days", async () => {
+        await delay("infinite");
+      }),
+    );
+    renderAt("/visuals", <VisualsScreen />);
+
+    expect(average()).toHaveTextContent("– cal");
+    expect(average()).not.toHaveTextContent("over");
+    expect(await screen.findByText("Loading...")).toBeInTheDocument();
+  });
+
+  it("shows a failed read under the panel, with no average", async () => {
+    // A 4xx, which the client does not retry.
+    server.use(
+      http.get("*/api/v1/days", () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "Range too wide", status: 422 },
+          {
+            status: 422,
+            headers: { "Content-Type": "application/problem+json" },
+          },
+        ),
+      ),
+    );
+    renderAt("/visuals", <VisualsScreen />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Range too wide",
+    );
+    expect(average()).toHaveTextContent("– cal");
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+  });
+
+  it("reads the Day Totals once, for the panel and the chart together", async () => {
+    const api = fakeDashboardApi({ totals: [aTotal(daysAgo(1))] });
+    renderAt("/visuals", <VisualsScreen />);
+
+    await viewSwitch("Calories per Day");
+    expect(api.calls("/days")).toHaveLength(1);
+  });
+
   it("says when nothing was logged", async () => {
     fakeDashboardApi({});
     renderAt("/visuals", <VisualsScreen />);
@@ -221,5 +273,7 @@ describe("the Meals Dashboard", () => {
     expect(
       await screen.findByText("No Meals in this range."),
     ).toBeInTheDocument();
+    expect(average()).toHaveTextContent("– cal");
+    expect(average()).toHaveTextContent("over 0 days");
   });
 });
