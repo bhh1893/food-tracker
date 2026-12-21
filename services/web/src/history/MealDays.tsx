@@ -8,7 +8,7 @@ import {
 import { RestaurantLine } from "../meals/RestaurantLine";
 import { Highlight } from "./Highlight";
 import { useMealDays, type MealDay } from "./queries";
-import { DayRow, RecentDays } from "./RecentDays";
+import { DayBlock, RecentDays } from "./RecentDays";
 
 interface MealDaysProps {
   from: string | null;
@@ -38,15 +38,15 @@ export function MealDays({ from, to, q, category }: MealDaysProps) {
           : matchCount(loaded, pages.hasNextPage, filter)
       }
       renderDay={(day) => (
-        <DayRow
+        <DayBlock
           key={day.day}
           day={day.day}
           // A Restaurant Day is any Day with a Restaurant Meal (ADR 0023). Its
-          // badges name its Categories (ADR 0041).
+          // icons show its Categories (ADR 0041).
           categories={dayCategories(day)}
         >
           <MealList day={day} q={q} />
-        </DayRow>
+        </DayBlock>
       )}
     />
   );
@@ -85,7 +85,7 @@ function matchCount(loaded: number, more: boolean, filter: string) {
 // the filter matches.
 function MealList({ day, q }: { day: MealDay; q: string }) {
   return (
-    <ul className="px-3 pb-2">
+    <ul>
       {day.meals.map((meal) =>
         meal.kind === "restaurant" ? (
           <RestaurantLine

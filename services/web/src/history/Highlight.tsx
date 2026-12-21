@@ -18,7 +18,11 @@ export function Highlight({ text, q }: { text: string; q: string }) {
   return text.split(pattern).map((part, index) =>
     index % 2 === 1 ? (
       // The pieces of one name never reorder, so the index is a stable key.
-      <mark key={index} className="rounded-sm bg-highlight text-inherit">
+      // Underlined too: tan alone hardly shows on a pink or green block.
+      <mark
+        key={index}
+        className="rounded-sm bg-highlight text-inherit underline decoration-2 underline-offset-2"
+      >
         {part}
       </mark>
     ) : (

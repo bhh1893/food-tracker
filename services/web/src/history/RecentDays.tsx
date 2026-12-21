@@ -19,11 +19,12 @@ import { CategoryIcon } from "../components/CategoryIcon";
 import { Chevron } from "../components/Chevron";
 import { LoadMore } from "../components/LoadMore";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { blockClass } from "../components/tones";
 import { formatDayTitle } from "./dayTitle";
 import type { DayPage } from "./queries";
 
 const buttonClass =
-  "m-3 rounded-xl border-2 border-action p-3 text-base text-action-ink data-pressed:bg-action-soft";
+  "rounded-2xl border-2 border-action p-3 text-base text-action-ink data-pressed:bg-action-soft";
 
 interface RecentDaysProps<T> {
   pages: UseInfiniteQueryResult<InfiniteData<DayPage<T>>>;
@@ -31,11 +32,11 @@ interface RecentDaysProps<T> {
   empty: string;
   // A line at the top of the list about the Days listed, e.g. how many match a filter.
   summary?: string | undefined;
-  // One row per Day, usually a <DayRow>. Every row starts closed.
+  // One block per Day, usually a <DayBlock>. Every block starts closed.
   renderDay: (item: T) => ReactNode;
 }
 
-// ADR 0033's Recent Days: the Days in the Range, newest first, one row each, loaded
+// ADR 0033's Recent Days: the Days in the Range, newest first, one block each, loaded
 // a page at a time as the list nears its end. The caller supplies the pages and how
 // a Day looks; this owns the paging, the status and the retry.
 export function RecentDays<T>({
@@ -48,21 +49,15 @@ export function RecentDays<T>({
   const { error, hasNextPage, isFetchingNextPage } = pages;
 
   return (
-    // No visible title: the heavier border sets the list apart. The region keeps
-    // a name for screen readers, which list it among the page's landmarks.
-    <section
-      aria-label="Days"
-      // overflow-hidden clips the filled Day rows to the card's rounded corners.
-      className="flex flex-col overflow-hidden rounded-2xl border-2 border-field bg-card"
-    >
-      {summary !== undefined && (
-        <p className="px-3 py-2 text-sm text-muted">{summary}</p>
-      )}
-      {/* Which rows are open is not kept in the URL (ADR 0033): opening a Day
+    // No visible title: the blocks speak for themselves. The region keeps a name for
+    // screen readers, which list it among the page's landmarks.
+    <section aria-label="Days" className="flex flex-col gap-3">
+      {summary !== undefined && <p className="text-sm text-muted">{summary}</p>}
+      {/* Which Days are open is not kept in the URL (ADR 0033): opening a Day
           is a quick look, not a setting. */}
       {days.map(renderDay)}
       {!pages.isPending && error === null && days.length === 0 && (
-        <p className="px-3 py-3 text-faint">{empty}</p>
+        <p className="text-faint">{empty}</p>
       )}
       <Status
         pages={pages.data?.pages}
@@ -71,7 +66,7 @@ export function RecentDays<T>({
         hasNextPage={hasNextPage}
       />
       {error !== null && (
-        <div className="flex flex-col px-3 pb-3">
+        <div className="flex flex-col gap-3">
           <ProblemAlert error={error} />
           <Button
             className={buttonClass}
@@ -137,60 +132,63 @@ function Status({
   return (
     <p
       role="status"
-      className={visible && text !== "" ? "px-3 py-3 text-faint" : "sr-only"}
+      className={visible && text !== "" ? "text-faint" : "sr-only"}
     >
       {text}
     </p>
   );
 }
 
-interface DayRowProps {
+interface DayBlockProps {
   day: string;
   // On a Restaurant Day, its Restaurants' Categories (ADR 0041): each drawn as its
-  // icon after the title, and read out after it, e.g. "dining, boba".
+  // icon after the title, and read out after it, e.g. "dining, boba". Empty on any
+  // other Day.
   categories?: readonly RestaurantCategory[];
   children: ReactNode;
 }
 
-// One Day of Recent Days: a pink title row, which opens to the Day's contents
-// on white, beside a round brown arrow button to the same Day on Home, where it
-// can be changed.
-export function DayRow({ day, categories = [], children }: DayRowProps) {
+// One Day of Recent Days: a color block with the Day's title, which opens to its
+// contents beside a round arrow button to the same Day on Home, where it can be
+// changed. Pink is only for a Restaurant Day (ADR 0048). Its icons and spoken label
+// say the same, so nobody has to tell pink from green.
+export function DayBlock({ day, categories = [], children }: DayBlockProps) {
   const title = formatDayTitle(day);
   const spoken = [title, ...categories.map(categoryName)].join(", ");
+  const tone = categories.length > 0 ? "restaurant" : "food";
   return (
-    <Disclosure className="group border-t border-field first:border-t-0">
-      {/* Level 2, a sibling of the Dashboard's heading: the list has no heading
-          of its own to sit under. */}
+    <Disclosure className={`group ${blockClass[tone]}`}>
+      {/* Level 2: the list has no heading of its own to sit under. */}
       <Heading level={2}>
         <Button
           slot="trigger"
           // Spoken as "Friday (11/13/26), dining": the spans alone would run
           // together. The colon is visual only, so the label leaves it out.
           aria-label={spoken}
-          // -outline-offset-2 draws the focus ring inside the row, where the
-          // card's overflow-hidden cannot clip it.
-          className="flex min-h-11 w-full items-center gap-2 bg-restaurant-block px-3 text-left font-semibold text-on-restaurant -outline-offset-2 data-pressed:bg-edge"
+          // The negative margin undoes the block's padding and p-4 puts it back
+          // inside the button, so a tap anywhere on a closed block opens it.
+          className="-m-4 flex w-[calc(100%+2rem)] items-center gap-2 rounded-3xl p-4 text-left data-pressed:bg-card/50"
         >
           <span>{title}:</span>
-          {/* The icons carry no text: the button's label names each one. */}
+          {/* The icons carry no text: the button's label names each one. The
+              negative margin keeps a block with icons as tall as one without. */}
           {categories.map((category) => (
             <span
               key={category}
-              className="flex size-7 items-center justify-center rounded-full bg-card text-restaurant-ink"
+              className="-my-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-card"
             >
               <CategoryIcon category={category} />
             </span>
           ))}
           <span className="ml-auto">
-            <Chevron className="text-on-restaurant" />
+            <Chevron className="text-inherit" />
           </span>
         </Button>
       </Heading>
       <DisclosurePanel>
-        <div className="flex bg-card">
+        <div className="flex pt-3">
           {/* min-w-0 lets a long Meal wrap instead of pushing the arrow out. */}
-          <div className="min-w-0 flex-1 pt-2">{children}</div>
+          <div className="min-w-0 flex-1">{children}</div>
           {/* A plain link, not a button: it changes the URL, so long-press and
               the back button work, and Home reads the Day from ?day= (ADR 0013).
               Its own column the full height of the contents: a tall target
@@ -200,7 +198,7 @@ export function DayRow({ day, categories = [], children }: DayRowProps) {
           <Link
             to={`/meals?day=${day}`}
             aria-label={`Open ${title} on Home`}
-            className="group/arrow flex w-14 shrink-0 items-center justify-center -outline-offset-2"
+            className="group/arrow -mr-2 flex w-14 shrink-0 items-center justify-center"
           >
             <span className="flex size-10 items-center justify-center rounded-full bg-action text-on-fill group-active/arrow:bg-action-pressed">
               <ArrowRight />

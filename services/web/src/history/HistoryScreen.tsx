@@ -31,7 +31,15 @@ export function HistoryScreen() {
     <main>
       {/* Pinned down to the filters while the Days scroll under it (ADR 0033). No
           Back link: History is the tab's root, and the bar leaves it. */}
-      <Panel title="History" pinned>
+      <Panel
+        title={
+          <>
+            {/* Decoration, so the empty alt keeps the heading's name "History". */}
+            <img src="/favicon.svg" alt="" className="inline size-7" /> History
+          </>
+        }
+        pinned
+      >
         {/* The Range is as wide as its longest option, so none is cut off, and the
             search field takes the rest. Both have a label above, so their boxes
             line up. */}
@@ -54,11 +62,15 @@ export function HistoryScreen() {
         </div>
 
         {/* Only Days with a Restaurant of one Category (ADR 0041). A group, so a
-            screen reader hears what the chips choose. */}
+            screen reader hears what the chips choose. One row that scrolls sideways
+            on a narrow phone: a second row would make the pinned panel taller, and
+            with the keyboard open that leaves no room for a Day. The negative
+            margins let the row run to the panel's edges and keep its overflow from
+            clipping a chip's focus ring. */}
         <div
           role="group"
           aria-label="Restaurant Category"
-          className="flex flex-wrap gap-2"
+          className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] *:shrink-0"
         >
           <CategoryChips
             value={query.category}
