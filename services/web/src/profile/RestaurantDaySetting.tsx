@@ -4,6 +4,7 @@ import { Input, Label, NumberField } from "react-aria-components";
 import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { fieldClass, labelClass } from "../components/formStyles";
+import { blockClass } from "../components/tones";
 import { useSetRestaurantDayKcal } from "./queries";
 
 // The API's bounds on restaurant_day_kcal (ADR 0023).
@@ -19,7 +20,7 @@ export function RestaurantDaySetting({ saved }: { saved: number }) {
 
   return (
     <form
-      className="flex flex-col gap-2 rounded-xl border border-edge bg-card p-3"
+      className={`flex flex-col gap-3 ${blockClass.profile}`}
       onSubmit={(event) => {
         event.preventDefault();
         if (valid) {
@@ -45,7 +46,7 @@ export function RestaurantDaySetting({ saved }: { saved: number }) {
           Save
         </MainButton>
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-sm">
         Any Day with a Restaurant Meal counts as this many calories, whatever
         else was logged. Changing it changes past Days too.
       </p>

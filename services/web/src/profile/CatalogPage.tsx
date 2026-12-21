@@ -22,6 +22,7 @@ import { CategoryIcon } from "../components/CategoryIcon";
 import { chipClass, fieldClass } from "../components/formStyles";
 import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { blockClass } from "../components/tones";
 import { FoodSheet } from "../foods/FoodSheet";
 import { Panel } from "../shell/Panel";
 
@@ -189,22 +190,22 @@ function Results({ catalog, all, filters, onOpen }: ResultsProps) {
             : `No ${catalog.plural} match.`}
         </p>
       ) : (
-        <ul
-          aria-label={catalog.plural}
-          className="flex flex-col divide-y divide-edge"
-        >
+        <ul aria-label={catalog.plural} className="flex flex-col gap-3">
           {items.map((item) => (
             <li key={item.id}>
               <Button
-                className="flex w-full flex-col items-start gap-1 py-3 text-left font-sans font-normal data-pressed:bg-inset"
+                className={`flex w-full flex-col items-start gap-1 text-left font-sans font-normal data-pressed:brightness-95 ${blockClass.profile}`}
                 onPress={() => {
                   onOpen(item);
                 }}
               >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-semibold">{item.name}</span>
+                <span className="flex max-w-full flex-wrap items-center gap-2">
+                  {/* Breaks inside a word only when the name has no space to break at. */}
+                  <span className="min-w-0 text-base font-semibold wrap-anywhere">
+                    {item.name}
+                  </span>
                   {item.category !== undefined && (
-                    <span className="flex items-center gap-1 rounded-full bg-restaurant-block px-2 text-sm text-on-restaurant">
+                    <span className="flex items-center gap-1 rounded-full bg-restaurant-panel px-2 text-sm text-on-restaurant">
                       <CategoryIcon category={item.category} />
                       {categoryName(item.category)}
                     </span>
@@ -234,7 +235,7 @@ function NutritionLine({ item }: { item: CatalogItem }) {
     );
   }
   return (
-    <span className="text-sm text-muted">
+    <span className="text-sm">
       {String(nutrition.kcal)} cal per {grams(nutrition.basis_g)} · P{" "}
       {grams(nutrition.protein_g)} · C {grams(nutrition.carbs_g)} · F{" "}
       {grams(nutrition.fat_g)}

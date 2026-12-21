@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useMe } from "../auth/me";
 import { SignOutLink } from "../auth/SignOutLink";
 import { CATALOGS } from "../catalog/catalogs";
+import { blockClass } from "../components/tones";
 import { Panel } from "../shell/Panel";
 import { avatarLetter, present } from "./identity";
 import { RestaurantDaySetting } from "./RestaurantDaySetting";
@@ -18,13 +19,12 @@ export function ProfileScreen() {
 
   return (
     <main>
-      <Panel title="Profile" />
-      <div className="mx-auto flex max-w-md flex-col gap-8 p-4">
+      <Panel title="Profile">
         <section aria-label="Signed in as" className="flex items-center gap-4">
           {/* Decorative: the name and email beside it say the same thing in words. */}
           <div
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-action text-2xl font-semibold text-on-fill"
+            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-card font-display text-2xl font-semibold text-action"
           >
             {letter ?? (
               // The same person glyph as the Profile tab.
@@ -42,15 +42,17 @@ export function ProfileScreen() {
               </svg>
             )}
           </div>
-          {/* A missing value is left out, never shown as a blank line. */}
-          <div className="flex min-w-0 flex-col">
+          {/* A missing value is left out, never shown as a blank line. A long one wraps,
+              even with no space to break at, so the whole email can be read. */}
+          <div className="flex min-w-0 flex-col wrap-anywhere">
             {name !== null && (
-              <p className="truncate text-lg font-semibold">{name}</p>
+              <p className="font-display text-lg font-semibold">{name}</p>
             )}
-            {email !== null && <p className="truncate text-muted">{email}</p>}
+            {email !== null && <p>{email}</p>}
           </div>
         </section>
-
+      </Panel>
+      <div className="mx-auto flex max-w-md flex-col gap-8 p-4">
         {/* "Catalogs", the glossary's word for what logging builds (ADR 0032). */}
         <nav aria-labelledby="catalogs-heading" className="flex flex-col gap-2">
           <h2
@@ -59,17 +61,15 @@ export function ProfileScreen() {
           >
             Catalogs
           </h2>
-          <ul className="flex flex-col divide-y divide-edge rounded-xl border border-edge bg-card">
+          <ul className="flex flex-col gap-3">
             {CATALOGS.map((catalog) => (
               <li key={catalog.key}>
                 <Link
                   to={catalog.page}
-                  className="flex items-center justify-between p-3 text-base"
+                  className={`flex items-center justify-between font-display text-lg font-semibold active:brightness-95 ${blockClass.profile}`}
                 >
                   {catalog.plural}
-                  <span aria-hidden="true" className="text-faint">
-                    ›
-                  </span>
+                  <span aria-hidden="true">›</span>
                 </Link>
               </li>
             ))}
