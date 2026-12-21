@@ -31,7 +31,7 @@ export function DayPager() {
         </Button>
         {/* The native picker, invisible, laid over the date: the phone's own date
             wheel for free, with the styled text showing through. */}
-        <label className="relative flex-1 text-center text-lg font-semibold">
+        <label className="relative flex-1 text-center font-display text-lg font-semibold">
           {isToday ? `Today, ${formatDay(day)}` : formatDay(day)}
           <input
             type="date"

@@ -198,15 +198,15 @@ function Results({ catalog, all, filters, onOpen }: ResultsProps) {
           {items.map((item) => (
             <li key={item.id}>
               <Button
-                className="flex w-full flex-col items-start gap-1 py-3 text-left data-pressed:bg-inset"
+                className="flex w-full flex-col items-start gap-1 py-3 text-left font-sans font-normal data-pressed:bg-inset"
                 onPress={() => {
                   onOpen(item);
                 }}
               >
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-medium">{item.name}</span>
+                  <span className="text-base font-semibold">{item.name}</span>
                   {item.category !== undefined && (
-                    <span className="flex items-center gap-1 rounded-full bg-restaurant-soft px-2 text-sm text-on-restaurant">
+                    <span className="flex items-center gap-1 rounded-full bg-restaurant-block px-2 text-sm text-on-restaurant">
                       <CategoryIcon category={item.category} />
                       {categoryName(item.category)}
                     </span>

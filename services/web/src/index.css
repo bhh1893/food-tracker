@@ -1,24 +1,28 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
-/* The color scheme (ADR 0035), each color named for its role rather than its hue, so
-   a new palette changes this block and no component.
+/* The color scheme (ADR 0035, values from ADR 0048), each color named for its role
+   rather than its hue, so a new palette changes this block and no component.
 
    Green is Food, pink is Restaurant, brown is everything else. Red means Delete and
-   errors only, so pink never warns. "-soft" is a tint to sit behind text, "-ink" a
-   text color, "on-" the text color for a fill.
+   errors only, so pink never warns.
 
-   @theme turns each variable into Tailwind classes: --color-food gives bg-food,
-   text-food and border-food. "initial" removes Tailwind's own palette, so a class
-   such as bg-teal-700 no longer exists and cannot bypass the scheme. "static" emits
-   every variable, including those the chart reads only as var(). */
+   Food, Restaurant and Profile each have the same three shades: "-panel" is the
+   color area that opens a screen, "-block" a soft area in the page, "-button" a
+   dark fill to tap. "-ink" is a text color, "on-" the text color for a fill.
+
+   @theme turns each variable into Tailwind classes: --color-food-block gives
+   bg-food-block, text-food-block and border-food-block. "initial" removes Tailwind's
+   own palette, so a class such as bg-teal-700 no longer exists and cannot bypass the
+   scheme. "static" emits every variable, including those the chart reads only as
+   var(). */
 @theme static {
   --color-*: initial;
 
-  /* The owner's palette (ADR 0035): five colors, each with the text color that
-     goes on it. Values not in the palette are marked "derived". */
+  /* Values not in ADR 0048's table are marked "derived" or come from ADR 0035. */
 
-  /* Cream: what things sit on. Text on it is the cream text color. */
-  --color-page: #f6efe9;
+  /* The page and what sits on it. */
+  --color-page: #fdfcfa;
   --color-card: #ffffff;
   --color-edge: #dccbbe; /* derived: a hairline between or around things */
   --color-field: #c4afa3; /* derived: an input's border, stronger than an edge */
@@ -26,46 +30,76 @@
   --color-ink: #54443c;
   --color-muted: #54443c;
   --color-faint: #54443c;
+  --color-placeholder: #7a6e68; /* derived: a lighter ink, 4.5:1 on a card */
 
-  /* Ivory: a toggle's track, a stat tile, a selected tab, a Day row. */
+  /* Ivory (ADR 0035): a toggle's track, a stat tile, a selected tab. */
   --color-inset: #e8ddcb;
   --color-action-soft: #e8ddcb;
   --color-on-inset: #4e4030; /* text on ivory */
 
-  /* Brown: every control that is not about Food or Restaurants. */
+  /* Brown: every control that is not about Food or Restaurants, on any screen.
+     It is also Profile's button, so there is no separate profile-button. */
   --color-action: #8b6a5b; /* fills, borders, icons */
-  --color-action-ink: #54443c; /* brown-role text on cream: links, titles */
+  --color-action-ink: #54443c; /* brown-role text on the page: links, titles */
   --color-action-pressed: #6f5447; /* derived */
-  --color-on-fill: #ffffff; /* text on a brown or red fill */
+  --color-on-fill: #ffffff; /* text on any button, and on brown or red */
+
+  /* Profile's panel (text: on-fill) and block. */
+  --color-profile-panel: #8b6a5b;
+  --color-profile-block: #f3ece2;
+  --color-on-profile: #4e4030; /* text on the block */
 
   /* Green: Food. */
-  --color-food: #c0c9b4;
-  --color-food-soft: #e7ebe1; /* derived: a lighter tint for the Day total */
-  --color-on-food: #454f34; /* text on either green */
+  --color-food-panel: #c0c9b4;
+  --color-food-block: #e6ebde;
+  --color-food-button: #454f34;
+  --color-on-food: #3b442b; /* text on the panel or the block */
 
   /* Pink: Restaurant. */
-  --color-restaurant: #eed9d4;
-  --color-restaurant-soft: #eed9d4;
-  --color-restaurant-ink: #7d5556; /* a Restaurant name, and text on pink */
-  --color-on-restaurant: #7d5556;
+  --color-restaurant-panel: #eed9d4;
+  --color-restaurant-block: #f6e4e0;
+  --color-restaurant-button: #7d4a4b;
+  --color-restaurant-ink: #5f3839; /* a Restaurant name on the page or a card */
+  --color-on-restaurant: #5f3839; /* text on the panel or the block */
 
+  /* Tan, "read with care", and red (ADR 0035). */
   --color-warn-soft: #ebd9b8;
   --color-warn-ink: #633f1e;
   --color-highlight: #f3e2bf;
   --color-danger: #8f1d14;
   --color-danger-soft: #f9e3dc;
 
-  /* Chart marks, each at least 3:1 on a card. The line and the point also differ
-     in lightness, since hue alone does not separate green from pink for
-     everyone. */
-  --color-chart-food: #454f34;
-  --color-chart-restaurant: #b86d7a; /* derived from the pink */
+  /* Chart marks, each at least 3:1 on a card. Some color-blind readers cannot tell
+     the two apart, so the marks also differ in shape. */
+  --color-chart-food: #5a8038;
+  --color-chart-restaurant: #c25a78;
+
+  /* Fredoka has no Vietnamese letters, so they come from Nunito. */
+  --font-sans: "Nunito", system-ui, sans-serif;
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
 }
 
 @layer base {
   body {
     background-color: var(--color-page);
     color: var(--color-ink);
+  }
+
+  /* Titles and buttons are Fredoka everywhere, so a new one needs no class. Numbers
+     and titles that are not headings ask for it with font-display. 600 is the only
+     Fredoka weight we serve. A button that shows an item's name goes back with
+     "font-sans font-normal", since names can hold letters Fredoka lacks. */
+  h1,
+  h2,
+  h3,
+  button {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  /* Tailwind's default is the text color at half strength, too faint to read. */
+  ::placeholder {
+    color: var(--color-placeholder);
   }
 }
 

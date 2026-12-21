@@ -70,7 +70,7 @@ export function MealsWindow() {
           fit side by side; the sheet's title names the Day. */}
       <div className="sticky bottom-[calc(var(--tab-bar-footprint)+var(--tab-bar-gap))] mt-auto grid grid-cols-2 gap-3">
         <Button
-          className={`${addClass} bg-food text-on-food`}
+          className={`${addClass} bg-food-button text-on-fill`}
           onPress={() => {
             setSheet({ saved: null, kind: "foods" });
           }}
@@ -78,7 +78,7 @@ export function MealsWindow() {
           Add Food
         </Button>
         <Button
-          className={`${addClass} bg-restaurant text-on-restaurant`}
+          className={`${addClass} bg-restaurant-button text-on-fill`}
           onPress={() => {
             setSheet({ saved: null, kind: "restaurant" });
           }}

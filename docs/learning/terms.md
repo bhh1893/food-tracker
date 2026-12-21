@@ -753,3 +753,5 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **Orphaned generality**: a flag, parameter or prop that has only one value left after its other caller was removed (`canCreate`, `fromZero`); it still compiles and passes tests, so it has to be looked for.
 - **WOFF2**: the compressed font file format browsers download; smaller than the TTF a desktop installs.
 - **`font-display: swap`**: a CSS setting that shows text at once in a fallback font and swaps in the web font when it arrives, so a slow download never hides the words.
+- **Font subset and `unicode-range`**: a typeface split into one file per alphabet, where `unicode-range` tells the browser which characters each file holds, so it downloads the Vietnamese file only when the page shows a Vietnamese letter.
+- **FOUT (flash of unstyled text)**: the moment on a first visit when words show in the fallback font before the web font arrives; the price of `font-display: swap`, and gone on later visits because the font is cached.

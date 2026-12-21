@@ -150,7 +150,7 @@ export function TrendChart({
   return (
     <figure className="flex flex-col gap-2 rounded-2xl border border-edge bg-card p-3">
       <div className="flex items-center justify-between gap-2">
-        <figcaption className="font-semibold">{title}</figcaption>
+        <figcaption className="font-display font-semibold">{title}</figcaption>
         <Segments
           label={`${title} view`}
           options={VIEWS}
@@ -211,7 +211,7 @@ export function TrendChart({
                   }
                   return (
                     <div className="rounded-lg border border-edge bg-card px-3 py-2 text-sm shadow-md">
-                      <p className="font-semibold text-ink">
+                      <p className="font-display font-semibold text-ink">
                         {formatValue(point.value)}
                       </p>
                       <p className="text-muted">{formatDay(point.day)}</p>
@@ -318,9 +318,9 @@ export function TrendChart({
           <caption className="sr-only">{title}</caption>
           <thead className="text-faint">
             <tr>
-              <th className="py-1 pr-2 font-medium">Day</th>
-              <th className="py-1 pr-2 font-medium">{title}</th>
-              <th className="py-1 font-medium">Notes</th>
+              <th className="py-1 pr-2 font-semibold">Day</th>
+              <th className="py-1 pr-2 font-semibold">{title}</th>
+              <th className="py-1 font-semibold">Notes</th>
             </tr>
           </thead>
           <tbody>

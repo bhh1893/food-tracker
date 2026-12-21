@@ -16,7 +16,7 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
           className="rounded-xl bg-inset px-3 py-2 text-on-inset"
         >
           <dt className="text-sm">{label}</dt>
-          <dd className="text-lg font-semibold">{value}</dd>
+          <dd className="font-display text-lg font-semibold">{value}</dd>
           {note !== undefined && <dd className="text-sm">{note}</dd>}
         </div>
       ))}

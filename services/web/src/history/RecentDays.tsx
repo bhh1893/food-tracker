@@ -170,7 +170,7 @@ export function DayRow({ day, categories = [], children }: DayRowProps) {
           aria-label={spoken}
           // -outline-offset-2 draws the focus ring inside the row, where the
           // card's overflow-hidden cannot clip it.
-          className="flex min-h-11 w-full items-center gap-2 bg-restaurant px-3 text-left font-semibold text-on-restaurant -outline-offset-2 data-pressed:bg-edge"
+          className="flex min-h-11 w-full items-center gap-2 bg-restaurant-block px-3 text-left font-semibold text-on-restaurant -outline-offset-2 data-pressed:bg-edge"
         >
           <span>{title}:</span>
           {/* The icons carry no text: the button's label names each one. */}
