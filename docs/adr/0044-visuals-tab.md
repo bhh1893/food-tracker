@@ -10,6 +10,8 @@ Proposed, not accepted: written with the build, for review with the code.
 
 **Amended by ADR 0047:** the Meals | Exercise toggle and the Exercise pick are removed; Visuals shows Meals only.
 
+**Amended by ADR 0048:** the frame becomes a color panel that leads with the average calories per Day.
+
 ## Shape
 
 - **Bar:** Home | History | Visuals | Profile, left to right. Visuals' icon is a trend line on axes, the one History's Dashboard row used. Each tab is 4.5rem wide (was 5rem), so four fit a 320 px phone.

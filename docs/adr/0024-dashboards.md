@@ -20,6 +20,8 @@ Proposed, not accepted: it was written during the build, with the owner away, an
 
 **Amended by ADR 0047:** the Exercise tab and its charts are removed.
 
+**Amended by ADR 0048:** the average moves into the Visuals panel, and the chart line and Restaurant points get new colors.
+
 ## Shape
 
 ### The screen

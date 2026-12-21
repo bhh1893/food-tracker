@@ -16,6 +16,8 @@ status: accepted
 
 **Amended by ADR 0047:** the Exercise window, its Session card and its sheets are removed.
 
+**Amended by ADR 0048:** sheets open from the bottom edge again, Meals are color blocks, and a Food Meal shows its calories.
+
 ## Shape
 
 - **Windows:** a segmented control switches Exercise and Meals. Both show the Day being viewed (today in v1). Restaurant is a mode inside the Meal sheet, not a third window: a Restaurant Meal is still a Meal.

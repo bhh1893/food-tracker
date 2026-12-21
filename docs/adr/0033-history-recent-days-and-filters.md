@@ -12,6 +12,8 @@ History becomes one screen per kind that answers both "what happened?" and "how 
 
 **Amended by ADR 0047:** the Meals | Exercise toggle and the Exercise pick are removed; History shows Meals only.
 
+**Amended by ADR 0048:** the title and filters sit in a color panel, and each Day is its own block, pink only for a Restaurant Day.
+
 ## Shape
 
 ### One screen, one URL

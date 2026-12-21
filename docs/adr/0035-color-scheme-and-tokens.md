@@ -8,6 +8,8 @@ status: accepted
 
 **Amended by ADR 0047:** brown no longer stands for Exercise or its chart line.
 
+**Amended by ADR 0048:** the page is near-white, the palette gains panel, block and button shades, and Recent Days' rows are no longer all pink. The color meanings stay.
+
 ## Shape
 
 ### What each color means

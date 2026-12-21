@@ -751,3 +751,5 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **Canary check**: a small real operation (put, get and trash one test file) run on a schedule against the live dependency, so a broken credential or outage shows up before a User hits it.
 - **Consumers-first removal**: retire a feature from the outside in (screens, then endpoints, then tables), each deployed before the next, so nothing live ever calls something already gone; adding a feature goes the other way, tables first.
 - **Orphaned generality**: a flag, parameter or prop that has only one value left after its other caller was removed (`canCreate`, `fromZero`); it still compiles and passes tests, so it has to be looked for.
+- **WOFF2**: the compressed font file format browsers download; smaller than the TTF a desktop installs.
+- **`font-display: swap`**: a CSS setting that shows text at once in a fallback font and swaps in the web font when it arrives, so a slow download never hides the words.
