@@ -1,4 +1,4 @@
-import { RANGES, type RangeName } from "../lib/kindQuery";
+import { RANGES, type RangeName } from "../lib/range";
 import { fieldClass, labelClass } from "./formStyles";
 
 interface RangeSelectProps {

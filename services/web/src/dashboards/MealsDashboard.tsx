@@ -14,7 +14,12 @@ interface MealsDashboardProps {
 // Calories per Day (ADR 0024), from GET /days. A Restaurant Day is a pink point
 // on the line at the User's flat value (ADR 0033). An Incomplete Day is a ring: it
 // under-reports. The flat value is set on Profile (ADR 0032).
-export function MealsDashboard({ from, to }: MealsDashboardProps) {
+//
+// The entry of its own chunk: Visuals imports this file with import() on its first
+// visit, so the chart library loads then and not with the app (ADR 0044). Nothing
+// outside this folder may import it statically, or the chart library would join the
+// main bundle again.
+export default function MealsDashboard({ from, to }: MealsDashboardProps) {
   const totals = useDayTotals(from, to);
 
   return (
@@ -53,10 +58,8 @@ function Charts({
     <>
       <TrendChart
         title="Calories per Day"
-        measures="food"
         from={start}
         to={to}
-        fromZero
         formatValue={formatKcal}
         // Every Restaurant Day, whatever its Categories (ADR 0041): "ate out"
         // is now one of them.

@@ -60,7 +60,6 @@
      everyone. */
   --color-chart-food: #454f34;
   --color-chart-restaurant: #b86d7a; /* derived from the pink */
-  --color-chart-exercise: #8b6a5b;
 }
 
 @layer base {

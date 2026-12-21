@@ -35,10 +35,9 @@ interface RecentDaysProps<T> {
   renderDay: (item: T) => ReactNode;
 }
 
-// ADR 0033's Recent Days, for either kind: the Days in the Range, newest first,
-// one row each, loaded a page at a time as the list nears its end. The kind
-// supplies the pages and how a Day looks; this owns the paging, the status and
-// the retry, so both kinds load, announce and fail the same way.
+// ADR 0033's Recent Days: the Days in the Range, newest first, one row each, loaded
+// a page at a time as the list nears its end. The caller supplies the pages and how
+// a Day looks; this owns the paging, the status and the retry.
 export function RecentDays<T>({
   pages,
   empty,
@@ -147,8 +146,6 @@ function Status({
 
 interface DayRowProps {
   day: string;
-  // The Home window the arrow opens the Day in: "/meals" or "/exercise".
-  homePath: "/meals" | "/exercise";
   // On a Restaurant Day, its Restaurants' Categories (ADR 0041): each drawn as its
   // icon after the title, and read out after it, e.g. "dining, boba".
   categories?: readonly RestaurantCategory[];
@@ -158,12 +155,7 @@ interface DayRowProps {
 // One Day of Recent Days: a pink title row, which opens to the Day's contents
 // on white, beside a round brown arrow button to the same Day on Home, where it
 // can be changed.
-export function DayRow({
-  day,
-  homePath,
-  categories = [],
-  children,
-}: DayRowProps) {
+export function DayRow({ day, categories = [], children }: DayRowProps) {
   const title = formatDayTitle(day);
   const spoken = [title, ...categories.map(categoryName)].join(", ");
   return (
@@ -206,7 +198,7 @@ export function DayRow({
               is drawn, but a tap anywhere in the column follows the link;
               group/arrow lets the button show the column's pressed state. */}
           <Link
-            to={`${homePath}?day=${day}`}
+            to={`/meals?day=${day}`}
             aria-label={`Open ${title} on Home`}
             className="group/arrow flex w-14 shrink-0 items-center justify-center -outline-offset-2"
           >

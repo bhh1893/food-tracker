@@ -9,9 +9,9 @@ interface SegmentsProps<T extends string> {
   compact?: boolean;
 }
 
-// A full-width segmented control where exactly one segment is on, styled like Add's
-// Exercise | Meals switch (WindowLayout). React Aria's ToggleButtonGroup gives each
-// segment a pressed state a screen reader announces, and arrow keys move between them.
+// A full-width segmented control where exactly one segment is on. React Aria's
+// ToggleButtonGroup gives each segment a pressed state a screen reader announces, and
+// arrow keys move between them.
 export function Segments<T extends string>({
   label,
   options,

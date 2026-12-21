@@ -15,11 +15,8 @@ import { niceTicks } from "./scale";
 
 // Chart colors are the theme's tokens (index.css), read as CSS variables because
 // Recharts paints SVG attributes, which take no Tailwind class. The line takes the
-// color of what it measures (ADR 0035).
-const LINES = {
-  food: "var(--color-chart-food)",
-  exercise: "var(--color-chart-exercise)",
-};
+// color of what it measures, Food (ADR 0035).
+const LINE = "var(--color-chart-food)";
 const ACCENT = "var(--color-chart-restaurant)";
 const SURFACE = "var(--color-card)";
 const GRID = "var(--color-edge)";
@@ -39,22 +36,17 @@ export interface TrendPoint {
   accent?: boolean;
   // Drawn as a ring instead of a filled dot: the value under-reports.
   hollow?: boolean;
-  // Extra lines for the tooltip and the table, such as the Sets or the macros.
+  // Extra lines for the tooltip and the table, such as the macros.
   detail?: string | undefined;
 }
 
 interface TrendChartProps {
   title: string;
-  // What the line measures, which picks its color.
-  measures: keyof typeof LINES;
   points: TrendPoint[];
   // The Days the x axis spans, both included, so a quiet week shows as a gap.
   from: string;
   to: string;
   formatValue: (value: number) => string;
-  // Calories are an amount, read against zero. A top Set or a Session's volume is
-  // read by its change, which a zero baseline would flatten into a straight line.
-  fromZero: boolean;
   // Name an accent point and a ring in the legend, the tooltip and the table. The
   // legend names each only when the chart has such points.
   accentLabel?: string;
@@ -102,15 +94,7 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
 
-function LegendKey({
-  kind,
-  label,
-  lineColor,
-}: {
-  kind: "dot" | "ring";
-  label: string;
-  lineColor: string;
-}) {
+function LegendKey({ kind, label }: { kind: "dot" | "ring"; label: string }) {
   return (
     <li className="flex items-center gap-1.5">
       <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0">
@@ -121,7 +105,7 @@ function LegendKey({
             cy={8}
             r={4}
             fill={SURFACE}
-            stroke={lineColor}
+            stroke={LINE}
             strokeWidth={2}
           />
         )}
@@ -136,17 +120,14 @@ function LegendKey({
 // table instead, so nothing depends on hovering or on telling two colors apart.
 export function TrendChart({
   title,
-  measures,
   points,
   from,
   to,
   formatValue,
-  fromZero,
   accentLabel,
   hollowLabel,
 }: TrendChartProps) {
   const [view, setView] = useState<View>("chart");
-  const lineColor = LINES[measures];
   const data = points.map((point) => ({ ...point, t: dayNumber(point.day) }));
   const byT = new Map(data.map((point) => [point.t, point]));
   const dense = data.length > MAX_DOTTED_POINTS;
@@ -162,10 +143,7 @@ export function TrendChart({
   const end = dayNumber(to);
   // Over a long range the day of the month is noise; the year is what orients.
   const tickFormat = end - start > 180 ? MONTH_YEAR : MONTH_DAY;
-  const yTicks = niceTicks(
-    data.flatMap((point) => point.value ?? []),
-    fromZero,
-  );
+  const yTicks = niceTicks(data.flatMap((point) => point.value ?? []));
   // Markers shrink when there are many, so a year of them does not smear together.
   const scale = dense ? 0.6 : 1;
 
@@ -184,12 +162,7 @@ export function TrendChart({
       {view === "chart" && legend.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
           {legend.map((key) => (
-            <LegendKey
-              key={key.kind}
-              kind={key.kind}
-              label={key.label}
-              lineColor={lineColor}
-            />
+            <LegendKey key={key.kind} kind={key.kind} label={key.label} />
           ))}
         </ul>
       )}
@@ -257,7 +230,7 @@ export function TrendChart({
               />
               <Line
                 dataKey="value"
-                stroke={lineColor}
+                stroke={LINE}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -275,7 +248,7 @@ export function TrendChart({
                       cx={cx}
                       cy={cy}
                       r={5}
-                      fill={point.accent === true ? ACCENT : lineColor}
+                      fill={point.accent === true ? ACCENT : LINE}
                       stroke={SURFACE}
                       strokeWidth={2}
                     />
@@ -314,7 +287,7 @@ export function TrendChart({
                         cy={cy}
                         r={4 * scale}
                         fill={SURFACE}
-                        stroke={lineColor}
+                        stroke={LINE}
                         strokeWidth={2 * scale}
                       />
                     );
@@ -329,7 +302,7 @@ export function TrendChart({
                       cx={cx}
                       cy={cy}
                       r={5}
-                      fill={lineColor}
+                      fill={LINE}
                       stroke={SURFACE}
                       strokeWidth={2}
                     />

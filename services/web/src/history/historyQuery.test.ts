@@ -9,32 +9,13 @@ import {
 const parse = (search: string) => parseHistory(new URLSearchParams(search));
 
 describe("History in the URL", () => {
-  it("defaults to Meals over 30 days, with nothing picked", () => {
-    expect(parse("")).toEqual({
-      tab: "meals",
-      range: "30d",
-      exercise: null,
-      q: "",
-      category: null,
-    });
-  });
-
-  it("opens Exercise for a link from before ADR 0033, with an Exercise and no tab", () => {
-    expect(parse("id=e1&name=Bench+Press")).toMatchObject({
-      tab: "exercise",
-      exercise: { id: "e1", name: "Bench Press" },
-    });
+  it("defaults to 30 days, with no filter", () => {
+    expect(parse("")).toEqual({ range: "30d", q: "", category: null });
   });
 
   it("reads each choice", () => {
-    expect(
-      parse(
-        "tab=meals&range=1y&id=e1&name=Bench+Press&q=chicken&category=boba",
-      ),
-    ).toEqual({
-      tab: "meals",
+    expect(parse("range=1y&q=chicken&category=boba")).toEqual({
       range: "1y",
-      exercise: { id: "e1", name: "Bench Press" },
       q: "chicken",
       category: "boba",
     });
@@ -45,19 +26,16 @@ describe("History in the URL", () => {
   });
 
   it("falls back field by field on a hand-edited URL", () => {
-    expect(parse("tab=sleep&range=2w&id=e1&category=brunch")).toEqual({
-      tab: "exercise",
+    expect(parse("range=2w&q=soup&category=brunch")).toEqual({
       range: "30d",
-      exercise: { id: "e1", name: "" },
-      q: "",
+      q: "soup",
       category: null,
     });
   });
 
-  it("ignores the dash from before the Dashboard moved to Visuals", () => {
-    expect(toHistoryParams(parse("range=90d&dash=open")).toString()).toBe(
-      "range=90d",
-    );
+  it("ignores the params of screens since removed (ADR 0044, ADR 0047)", () => {
+    const old = "tab=old&id=e1&name=Old+pick&range=90d&q=soup&dash=open";
+    expect(toHistoryParams(parse(old)).toString()).toBe("range=90d&q=soup");
   });
 
   it("trims the filter, so a blank one is no filter", () => {
@@ -66,49 +44,23 @@ describe("History in the URL", () => {
   });
 
   it("writes only what the reader would not infer", () => {
-    const plain: HistoryQuery = {
-      tab: "meals",
-      range: "30d",
-      exercise: null,
-      q: "",
-      category: null,
-    };
-    const bench = { id: "e1", name: "Bench Press" };
+    const plain: HistoryQuery = { range: "30d", q: "", category: null };
     expect(toHistoryParams(plain).toString()).toBe("");
-    expect(toHistoryParams({ ...plain, tab: "exercise" }).toString()).toBe(
-      "tab=exercise",
-    );
-    // A picked Exercise implies the Exercise tab, so only Meals is written.
     expect(
       toHistoryParams({
-        ...plain,
-        tab: "exercise",
-        exercise: bench,
-      }).toString(),
-    ).toBe("id=e1&name=Bench+Press");
-    expect(
-      toHistoryParams({
-        tab: "meals",
         range: "all",
-        exercise: bench,
         q: "BBQ & chicken",
         category: "dessert",
       }).toString(),
-    ).toBe(
-      "tab=meals&range=all&id=e1&name=Bench+Press&q=BBQ+%26+chicken&category=dessert",
-    );
+    ).toBe("range=all&q=BBQ+%26+chicken&category=dessert");
   });
 
   it.each([
     "",
-    "tab=exercise",
     "range=90d",
-    "id=e1&name=Squat",
-    "tab=meals&range=90d&id=e1&name=Squat",
-    "q=chicken",
-    "tab=exercise&q=C%2B%2B",
+    "q=C%2B%2B",
     "category=ate_out",
-    "tab=exercise&category=boba",
+    "range=7d&q=chicken",
   ])("round-trips %j", (search) => {
     const query = parse(search);
     expect(parse(toHistoryParams(query).toString())).toEqual(query);

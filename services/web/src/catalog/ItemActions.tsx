@@ -19,9 +19,9 @@ const iconButton =
 
 // The header of every Profile sheet (ADR 0032): small icons beside the title, so
 // the form below stays the sheet's focus. Archive hides an item from logging and
-// keeps its history; Delete removes it for good and is offered only while no Entry
+// keeps its history; Delete removes it for good and is offered only while no Meal
 // uses it, which `last_used_day` says. The API still refuses a used one (409), for
-// an Entry logged since the list loaded. Rendered in Sheet's wrapping header
+// a Meal logged since the list loaded. Rendered in Sheet's wrapping header
 // row: the icons sit by the title, and the confirm and errors take full lines.
 export function ItemActions({ catalog, item, onDone }: ItemActionsProps) {
   const setArchived = useSetArchived(catalog, item.id);

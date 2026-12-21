@@ -18,10 +18,8 @@ function drawChart(points: TrendPoint[]) {
   const { container } = render(
     <TrendChart
       title="Calories per Day"
-      measures="food"
       from={points[0]?.day ?? first}
       to={points.at(-1)?.day ?? first}
-      fromZero
       formatValue={String}
       accentLabel="ate out"
       hollowLabel="incomplete"

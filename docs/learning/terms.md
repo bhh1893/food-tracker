@@ -417,7 +417,7 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **`Intl.DateTimeFormat`**: the browser's built-in date formatter; given a time zone, it can report that zone's UTC offset at a moment, daylight saving included.
 - **`touch-action`**: a CSS property listing which touch gestures the browser may handle itself; `pan-x pan-y` allows scrolling only, so pinch and double-tap zoom do nothing.
 - **Form draft**: the state a form edits, shaped for typing (text fields, local row keys) rather than for the wire; a pure function turns it into the request body only when it is valid.
-- **Strategy object**: a plain object of functions passed to shared code so one component serves several cases (`foodCatalog`, `exerciseCatalog`) without `if kind ===` branches inside it.
+- **Strategy object**: a plain object of functions passed to shared code so one component serves several cases (`foodCatalog`, `restaurantCatalog`) without `if kind ===` branches inside it.
 - **Remount by `key`**: changing a component's `key` makes React discard it and mount a fresh one, the simplest way to reset its internal state from outside.
 - **Stretched link**: one real button whose `::after` box is stretched over a whole card, so the card is tappable anywhere while assistive tech still sees one named button.
 - **Fast Refresh**: the dev server's hot reload for React; it only works on files that export components alone, which is why shared helpers live in their own modules.
@@ -749,3 +749,5 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **Trash vs permanent delete (Drive)**: trashing a file hides it but keeps it, still counting against storage, for 30 days, and it can be untrashed; `files.delete` removes it at once with no undo.
 - **`respx`**: a library that intercepts `httpx` requests in tests and answers with recorded responses, so an HTTP adapter is tested without the real service.
 - **Canary check**: a small real operation (put, get and trash one test file) run on a schedule against the live dependency, so a broken credential or outage shows up before a User hits it.
+- **Consumers-first removal**: retire a feature from the outside in (screens, then endpoints, then tables), each deployed before the next, so nothing live ever calls something already gone; adding a feature goes the other way, tables first.
+- **Orphaned generality**: a flag, parameter or prop that has only one value left after its other caller was removed (`canCreate`, `fromZero`); it still compiles and passes tests, so it has to be looked for.

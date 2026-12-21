@@ -1,16 +1,7 @@
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Outlet } from "react-router";
 
-const segmentClass = ({ isActive }: { isActive: boolean }) =>
-  `flex-1 rounded-lg px-4 py-2 text-center text-base ${
-    isActive ? "bg-card font-semibold shadow-sm" : "text-on-inset"
-  }`;
-
-// Meals and Exercise share this frame (ADR 0008): the Add tab's screen. Search and
-// Dashboards are reached from the bottom bar's History tab (ADR 0031).
+// The Home tab's frame (ADR 0031): the app's name above the Meals window.
 export function WindowLayout() {
-  // Keeps ?day= when switching windows, so both show the same Day.
-  const { search } = useLocation();
-
   return (
     // Fills the screen above the bar, so the Add button can sit at the bottom even on
     // an empty Day. The bottom padding is the gap between that button and the bar.
@@ -22,18 +13,6 @@ export function WindowLayout() {
           <img src="/favicon.svg" alt="" className="inline size-8" /> Jiggle
         </h1>
       </header>
-      <nav aria-label="Windows" className="flex gap-1 rounded-xl bg-inset p-1">
-        {/* Meals first, the default, in the same order as History's toggle. */}
-        <NavLink to={{ pathname: "/meals", search }} className={segmentClass}>
-          Meals
-        </NavLink>
-        <NavLink
-          to={{ pathname: "/exercise", search }}
-          className={segmentClass}
-        >
-          Exercise
-        </NavLink>
-      </nav>
       <Outlet />
     </div>
   );

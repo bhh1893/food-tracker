@@ -10,7 +10,6 @@ import { uuidv7 } from "../lib/uuidv7";
 import {
   MAX_NAME_LENGTH,
   restaurantCatalog,
-  type Catalog,
   type CatalogItem,
   type CatalogRef,
 } from "./catalogs";
@@ -24,49 +23,42 @@ import {
   type RestaurantCategory,
 } from "./restaurantCategory";
 
-interface CatalogItemSheetProps {
-  catalog: Catalog;
-  // null opens an empty sheet whose Save creates the item (a Profile Catalog page's Add button).
+interface RestaurantSheetProps {
+  // null opens an empty sheet whose Save creates the Restaurant (Profile's Add button).
   itemId: string | null;
   onClose: () => void;
   // Opens an item whose name clashes, in place of this one.
   onOpen: (item: CatalogRef) => void;
 }
 
-// ADR 0032's sheet for a Restaurant or an Exercise: a name, and for a Restaurant its
-// Category (ADR 0041), then Archive, Unarchive or Delete. Foods have their own sheet,
-// with Nutrition.
-export function CatalogItemSheet({
-  catalog,
-  itemId,
-  ...form
-}: CatalogItemSheetProps) {
+// ADR 0032's sheet for a Restaurant: a name and its Category (ADR 0041), then
+// Archive, Unarchive or Delete. Foods have their own sheet, with Nutrition.
+export function RestaurantSheet({ itemId, ...form }: RestaurantSheetProps) {
   if (itemId === null) {
     return (
-      <Sheet title={`New ${catalog.label}`} onClose={form.onClose}>
-        <NameForm catalog={catalog} item={null} {...form} />
+      <Sheet title={`New ${restaurantCatalog.label}`} onClose={form.onClose}>
+        <NameForm item={null} {...form} />
       </Sheet>
     );
   }
-  return <SavedItemSheet catalog={catalog} itemId={itemId} {...form} />;
+  return <SavedSheet itemId={itemId} {...form} />;
 }
 
-function SavedItemSheet({
-  catalog,
+function SavedSheet({
   itemId,
   ...form
-}: CatalogItemSheetProps & { itemId: string }) {
+}: RestaurantSheetProps & { itemId: string }) {
   // Read by id, not taken from the list: a clash can open an archived item the
   // list is not showing.
-  const item = useCatalogItem(catalog, itemId);
+  const item = useCatalogItem(restaurantCatalog, itemId);
   return (
     <Sheet
-      title={item.data?.name ?? catalog.label}
+      title={item.data?.name ?? restaurantCatalog.label}
       onClose={form.onClose}
       actions={
         item.data && (
           <ItemActions
-            catalog={catalog}
+            catalog={restaurantCatalog}
             item={item.data}
             onDone={form.onClose}
           />
@@ -74,7 +66,7 @@ function SavedItemSheet({
       }
     >
       {item.data ? (
-        <NameForm catalog={catalog} item={item.data} {...form} />
+        <NameForm item={item.data} {...form} />
       ) : item.error ? (
         <ProblemAlert error={item.error} />
       ) : (
@@ -87,29 +79,27 @@ function SavedItemSheet({
 }
 
 interface NameFormProps {
-  catalog: Catalog;
   item: CatalogItem | null;
   onClose: () => void;
   onOpen: (item: CatalogRef) => void;
 }
 
 // Mounted once the item has loaded, so the name and Category start from the server's.
-function NameForm({ catalog, item, onClose, onOpen }: NameFormProps) {
-  const hasCategory = catalog === restaurantCatalog;
+function NameForm({ item, onClose, onOpen }: NameFormProps) {
   const [name, setName] = useState(item?.name ?? "");
   const saved = item?.category ?? DEFAULT_CATEGORY;
   const [category, setCategory] = useState<RestaurantCategory>(saved);
   const [triedSave, setTriedSave] = useState(false);
   // Made once per sheet, so "Save anyway" after a clash creates the same item.
   const [newId] = useState(uuidv7);
-  const createItem = useCreateItem(catalog);
-  const renameItem = useRenameItem(catalog, item?.id ?? newId);
+  const createItem = useCreateItem(restaurantCatalog);
+  const renameItem = useRenameItem(restaurantCatalog, item?.id ?? newId);
   const write = item ? renameItem : createItem;
 
   const trimmed = name.trim();
   const error =
     trimmed === ""
-      ? `A ${catalog.label} needs a name.`
+      ? "A Restaurant needs a name."
       : trimmed.length > MAX_NAME_LENGTH
         ? `At most ${String(MAX_NAME_LENGTH)} characters.`
         : undefined;
@@ -127,14 +117,11 @@ function NameForm({ catalog, item, onClose, onOpen }: NameFormProps) {
     }
     const done = { onSuccess: onClose };
     // The name and the Category go in one write, so Save is all or nothing.
-    const sent = hasCategory ? { category } : {};
+    const sent = { name: trimmed, allowSimilar, category };
     if (item) {
-      renameItem.mutate({ name: trimmed, allowSimilar, ...sent }, done);
+      renameItem.mutate(sent, done);
     } else {
-      createItem.mutate(
-        { id: newId, name: trimmed, allowSimilar, ...sent },
-        done,
-      );
+      createItem.mutate({ id: newId, ...sent }, done);
     }
   }
 
@@ -158,19 +145,17 @@ function NameForm({ catalog, item, onClose, onOpen }: NameFormProps) {
         }}
       />
 
-      {hasCategory && (
-        // Labelled above like the Name field. The group's own aria-label is what a
-        // screen reader hears, so the visible word is not read twice.
-        <div className={labelClass}>
-          <span aria-hidden="true">Category</span>
-          <Segments
-            label="Category"
-            options={CATEGORIES}
-            value={category}
-            onChange={setCategory}
-          />
-        </div>
-      )}
+      {/* Labelled above like the Name field. The group's own aria-label is what a
+          screen reader hears, so the visible word is not read twice. */}
+      <div className={labelClass}>
+        <span aria-hidden="true">Category</span>
+        <Segments
+          label="Category"
+          options={CATEGORIES}
+          value={category}
+          onChange={setCategory}
+        />
+      </div>
 
       {clash ? (
         <NameClash

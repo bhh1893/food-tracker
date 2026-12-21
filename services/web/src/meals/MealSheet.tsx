@@ -48,10 +48,10 @@ type MealSheetProps = {
 } & ({ saved: Meal; kind?: never } | { saved: null; kind: Meal["kind"] });
 
 export function MealSheet({ day, saved, kind, onClose }: MealSheetProps) {
-  // One id per opening, as for Sets: if a save fails after the server stored it,
+  // One id per opening: if a save fails after the server stored it,
   // saving again replaces that Meal instead of adding a second.
   const [id] = useState(() => saved?.id ?? uuidv7());
-  const [defaultAt] = useState(() => defaultOccurredAt(day, null));
+  const [defaultAt] = useState(() => defaultOccurredAt(day));
   const [draft, setDraft] = useState<MealDraft>(() =>
     saved === null ? emptyDraft(kind) : draftOf(saved),
   );

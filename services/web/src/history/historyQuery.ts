@@ -2,26 +2,24 @@ import {
   parseCategory,
   type RestaurantCategory,
 } from "../catalog/restaurantCategory";
-import { parseKindQuery, toKindParams, type KindQuery } from "../lib/kindQuery";
+import { parseRange, toRangeParams, type RangeName } from "../lib/range";
 
 // What the History screen shows, all of it in the URL (ADR 0033): a reload, the
-// Back button and the bar's tab memory (ADR 0031) all return to the same view.
-// The kind, Range and Exercise read the same params as Visuals (lib/kindQuery);
-// the Meals filters are History's own. A `dash` from before ADR 0044 is ignored:
-// the Dashboard moved to Visuals.
-export interface HistoryQuery extends KindQuery {
-  // The Meals filter (`q`), already trimmed. Empty when there is none. Kept while
-  // the Exercise tab is shown, like the Exercise pick on Meals.
+// Back button and the bar's tab memory (ADR 0031) all return to the same view. Any
+// other param, such as one from a screen since removed (ADR 0044, ADR 0047), is
+// ignored.
+export interface HistoryQuery {
+  range: RangeName;
+  // The name filter (`q`), already trimmed. Empty when there is none.
   q: string;
-  // The Meals Category chip (`category`), or null for none (ADR 0041). Kept while
-  // the Exercise tab is shown, like `q`.
+  // The Category chip (`category`), or null for none (ADR 0041).
   category: RestaurantCategory | null;
 }
 
 // Never throws: a hand-edited or stale URL falls back to defaults field by field.
 export function parseHistory(params: URLSearchParams): HistoryQuery {
   return {
-    ...parseKindQuery(params),
+    range: parseRange(params),
     q: params.get("q")?.trim() ?? "",
     category: parseCategory(params.get("category")),
   };
@@ -29,7 +27,7 @@ export function parseHistory(params: URLSearchParams): HistoryQuery {
 
 // Writes only what the reader would not infer, so the plain screen is /history.
 export function toHistoryParams(query: HistoryQuery) {
-  const params = toKindParams(query);
+  const params = toRangeParams(query.range);
   if (query.q !== "") {
     params.set("q", query.q);
   }
@@ -40,22 +38,12 @@ export function toHistoryParams(query: HistoryQuery) {
 }
 
 // What an old Search URL (`/history/search`, `/search`) means on History (ADR
-// 0033). A picked Food becomes the Meals filter by its name; a picked Exercise
-// stays picked. Everything else, Search's ranges included, has no match here and
-// falls to the defaults.
+// 0033). A picked Food becomes the filter by its name. Everything else, Search's
+// ranges included, has no match here and falls to the defaults.
 export function fromOldSearch(params: URLSearchParams): HistoryQuery {
   const query = parseHistory(new URLSearchParams());
-  const what = params.get("what");
-  const id = params.get("id");
   const name = params.get("name")?.trim() ?? "";
-  if (id === null || name === "") {
-    return query;
-  }
-  if (what === "food") {
-    return { ...query, tab: "meals", q: name };
-  }
-  if (what === "exercise") {
-    return { ...query, tab: "exercise", exercise: { id, name } };
-  }
-  return query;
+  return params.get("what") === "food" && params.has("id")
+    ? { ...query, q: name }
+    : query;
 }

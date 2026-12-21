@@ -8,7 +8,6 @@ import {
   toSearchParams,
   type CatalogFilters,
 } from "../catalog/catalogFilters";
-import { CatalogItemSheet } from "../catalog/CatalogItemSheet";
 import {
   foodCatalog,
   restaurantCatalog,
@@ -18,6 +17,7 @@ import {
 import { LIST_LIMIT, useCatalogList } from "../catalog/queries";
 import { CategoryChips } from "../catalog/CategoryChips";
 import { categoryName } from "../catalog/restaurantCategory";
+import { RestaurantSheet } from "../catalog/RestaurantSheet";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { chipClass, fieldClass } from "../components/formStyles";
 import { ProblemAlert } from "../components/ProblemAlert";
@@ -155,9 +155,8 @@ export function CatalogPage({ catalog }: CatalogPageProps) {
             onOpen={openItem}
           />
         ) : (
-          <CatalogItemSheet
+          <RestaurantSheet
             key={open.id ?? "new"}
-            catalog={catalog}
             itemId={open.id}
             onClose={close}
             onOpen={openItem}

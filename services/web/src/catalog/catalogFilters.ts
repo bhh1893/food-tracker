@@ -56,8 +56,8 @@ export function toSearchParams({
   return params;
 }
 
-// Spaces collapse as the API's own names do, so "bench  press" still finds
-// "Bench Press".
+// Spaces collapse as the API's own names do, so "corner  cafe" still finds
+// "Corner Cafe".
 const normalize = (text: string) =>
   text.trim().split(/\s+/).join(" ").toLowerCase();
 

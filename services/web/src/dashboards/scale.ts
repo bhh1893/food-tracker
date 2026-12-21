@@ -2,17 +2,17 @@
 const NICE_STEPS = [1, 2, 2.5, 5, 10];
 
 // Round tick values for a y axis that covers every value, about `count` steps
-// apart: 150, 160, 170 rather than 153, 162, 171. From zero for an amount that is
-// read by its size; from just under the smallest value for one read by its change.
-export function niceTicks(values: number[], fromZero: boolean, count = 4) {
+// apart: 0, 2000, 4000 rather than 0, 1900, 3800. Always from zero, since the chart
+// shows an amount, which is read by its size.
+export function niceTicks(values: number[], count = 4) {
   if (values.length === 0) {
     return [0, 1];
   }
   const max = Math.max(...values);
-  let min = fromZero ? Math.min(0, ...values) : Math.min(...values);
-  // One distinct value has no span to divide. Open a little room under it.
+  let min = Math.min(0, ...values);
+  // All zeros have no span to divide. Open a little room under them.
   if (max === min) {
-    min -= Math.max(1, Math.abs(max) * 0.1);
+    min -= 1;
   }
   const rough = (max - min) / count;
   const magnitude = 10 ** Math.floor(Math.log10(rough));

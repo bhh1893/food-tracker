@@ -39,22 +39,16 @@ interface CatalogComboBoxProps {
   onChange: (item: CatalogItem | null) => void;
   // Overrides the Catalog's label, e.g. "Add Food" in the Meal sheet.
   label?: string;
-  // False for Search (ADR 0013): no Create row, archived items included, and text
-  // that matches nothing says so.
-  canCreate?: boolean;
 }
 
 // ADR 0008. React Aria supplies the combobox's roles, keyboard handling and screen
 // reader announcements; this adds the search and the create flow. One component for
 // every Catalog, so a fix to the create or "Did you mean?" flow lands everywhere.
-// Search reuses it with canCreate={false}: picking works the same, only creating
-// differs, so a flag beats a second copy of the picking logic.
 export function CatalogComboBox({
   catalog,
   value,
   onChange,
   label = catalog.label,
-  canCreate = true,
 }: CatalogComboBoxProps) {
   const [text, setText] = useState(value?.name ?? "");
   const [conflict, setConflict] = useState<Conflict | null>(null);
@@ -77,7 +71,7 @@ export function CatalogComboBox({
     trimmed === value?.name ? "" : trimmed,
     DEBOUNCE_MS,
   );
-  const suggestions = useSuggestions(catalog, q, !canCreate);
+  const suggestions = useSuggestions(catalog, q);
   const createItem = useCreateItem(catalog);
   const unarchiveItem = useUnarchiveItem(catalog);
 
@@ -91,7 +85,7 @@ export function CatalogComboBox({
     ({ name }) => name.toLowerCase() === trimmed.toLowerCase(),
   );
   const rows =
-    !canCreate || trimmed === "" || hasExactMatch
+    trimmed === "" || hasExactMatch
       ? items
       : [...items, { id: CREATE_ROW, name: trimmed, archived: false }];
 
@@ -175,12 +169,10 @@ export function CatalogComboBox({
         // when the selection changes, and an open menu would cover any error.
         value={createItem.isPending ? CREATE_ROW : (value?.id ?? null)}
         allowsCustomValue
-        // Keeps the menu open on zero rows, so Search can say "No match".
-        allowsEmptyCollection={!canCreate}
         menuTrigger="focus"
         onInputChange={(next) => {
           setText(next);
-          // Typing over a picked item un-picks it, so an Entry can never be saved
+          // Typing over a picked item un-picks it, so a Meal can never be saved
           // under a name other than the one on screen.
           if (value && next !== value.name) {
             onChange(null);
@@ -216,26 +208,17 @@ export function CatalogComboBox({
           )}
         </div>
         {/* No "Searching..." line: it pushed the form down on every keystroke.
-            Rows from the last search stay until the next arrive, and an empty
-            menu stays hidden until there is something to say. */}
+            Rows from the last search stay until the next arrive, and ComboBox
+            closes an empty menu. */}
         <Popover
           // Always below the box. By default the menu flips above when there
           // is less room below than it wants, so it jumped sides as the rows
           // changed. Pinned, it shrinks to the room below and scrolls instead.
           placement="bottom"
           shouldFlip={false}
-          className={
-            rows.length === 0 && suggestions.isFetching
-              ? "hidden"
-              : "w-(--trigger-width) overflow-auto rounded-xl border border-edge bg-card shadow-lg"
-          }
+          className="w-(--trigger-width) overflow-auto rounded-xl border border-edge bg-card shadow-lg"
         >
-          <ListBox<CatalogItem>
-            className="max-h-72 outline-none"
-            renderEmptyState={() => (
-              <p className="p-3 text-base text-faint">No match</p>
-            )}
-          >
+          <ListBox<CatalogItem> className="max-h-72 outline-none">
             {(row) => (
               <ListBoxItem
                 id={row.id}

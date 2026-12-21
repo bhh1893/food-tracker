@@ -10,7 +10,7 @@ import { App } from "./App";
 import { reloadIntoSignIn } from "./auth/reload";
 import { toDay } from "./lib/day";
 import { CurrentUrl } from "./test-current-url";
-import { emptyDay, noSuggestions, signedInAs } from "./test-handlers";
+import { emptyDay, signedInAs } from "./test-handlers";
 import { server } from "./test-server";
 
 // jsdom cannot navigate, so the tests check that a reload was asked for.
@@ -27,7 +27,6 @@ function renderAt(path: string, client = createQueryClient()) {
   );
 }
 
-// The bar's links only, so the Exercise | Meals links above it never match.
 const tab = (name: string) =>
   within(screen.getByRole("navigation", { name: "Tabs" })).getByRole("link", {
     name,
@@ -45,7 +44,7 @@ const unauthorized = () => new HttpResponse(null, { status: 401 });
 
 beforeEach(() => {
   vi.mocked(reloadIntoSignIn).mockClear();
-  server.use(noSuggestions, emptyDay);
+  server.use(...emptyDay);
 });
 
 describe("a Pending User", () => {
@@ -54,11 +53,11 @@ describe("a Pending User", () => {
   });
 
   it("sees only the waiting screen", async () => {
-    renderAt("/exercise");
+    renderAt("/meals");
 
     expect(await pendingHeading()).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Meals" }),
+      screen.queryByRole("heading", { name: /^Meals on/ }),
     ).not.toBeInTheDocument();
     // The waiting screen replaces the whole route tree, bar included (ADR 0031).
     expect(
@@ -71,7 +70,7 @@ describe("a Pending User", () => {
   });
 
   it("shows which account is signed in", async () => {
-    renderAt("/exercise");
+    renderAt("/meals");
     await pendingHeading();
 
     expect(
@@ -81,14 +80,14 @@ describe("a Pending User", () => {
 
   it("shows no account line when the email is unknown", async () => {
     server.use(signedInAs("pending", { email: null }));
-    renderAt("/exercise");
+    renderAt("/meals");
     await pendingHeading();
 
     expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument();
   });
 
   it("stays on the waiting screen when checking before approval", async () => {
-    renderAt("/exercise");
+    renderAt("/meals");
     await userEvent.click(
       await screen.findByRole("button", { name: "Check again" }),
     );
@@ -129,7 +128,7 @@ describe("a new identity while Sign-up is closed", () => {
 
   it("sees only the closed screen, with Sign out and no retry", async () => {
     server.use(signupClosed);
-    renderAt("/exercise");
+    renderAt("/meals");
 
     expect(
       await screen.findByRole("heading", { name: "Sign-up is closed" }),
@@ -141,7 +140,7 @@ describe("a new identity while Sign-up is closed", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Meals" }),
+      screen.queryByRole("heading", { name: /^Meals on/ }),
     ).not.toBeInTheDocument();
   });
 });
@@ -163,7 +162,7 @@ describe("the signed-in check", () => {
     // Retries are shouldRetry's own test; here they would only add 3 s of backoff.
     const client = createQueryClient();
     client.setDefaultOptions({ queries: { retry: false } });
-    renderAt("/exercise", client);
+    renderAt("/meals", client);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Service Unavailable",
@@ -173,7 +172,7 @@ describe("the signed-in check", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(
-      await screen.findByRole("heading", { name: /^Exercise on/ }),
+      await screen.findByRole("heading", { name: /^Meals on/ }),
     ).toBeInTheDocument();
   });
 });
@@ -181,7 +180,7 @@ describe("the signed-in check", () => {
 describe("a 401", () => {
   it("on load reloads the page into sign-in", async () => {
     server.use(http.get("*/api/me", unauthorized));
-    renderAt("/exercise");
+    renderAt("/meals");
 
     await vi.waitFor(() => {
       expect(reloadIntoSignIn).toHaveBeenCalled();
@@ -189,11 +188,8 @@ describe("a 401", () => {
   });
 
   it("from any later call reloads the page into sign-in", async () => {
-    server.use(
-      signedInAs("member"),
-      http.get("*/api/v1/exercise-entries", unauthorized),
-    );
-    renderAt("/exercise");
+    server.use(signedInAs("member"), http.get("*/api/v1/meals", unauthorized));
+    renderAt("/meals");
 
     await vi.waitFor(() => {
       expect(reloadIntoSignIn).toHaveBeenCalled();
@@ -217,22 +213,8 @@ describe("the shell", () => {
     expect(screen.getByLabelText("url")).toHaveTextContent("/meals");
   });
 
-  it("keeps the viewed Day when switching windows", async () => {
-    renderAt("/exercise?day=2026-11-02");
-
-    await userEvent.click(await screen.findByRole("link", { name: "Meals" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "Meals on 2026-11-02" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Meals" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-
   it("opens History from the bar", async () => {
-    renderAt("/exercise");
+    renderAt("/meals");
 
     await userEvent.click(await findTab("History"));
 
@@ -256,8 +238,7 @@ describe("the shell", () => {
   });
 
   it("opens Visuals from the bar", async () => {
-    server.use(http.get("*/api/v1/days", () => HttpResponse.json([])));
-    renderAt("/exercise");
+    renderAt("/meals");
 
     await userEvent.click(await findTab("Visuals"));
 
@@ -269,7 +250,7 @@ describe("the shell", () => {
   });
 
   it("opens Profile from the bar", async () => {
-    renderAt("/exercise");
+    renderAt("/meals");
 
     await userEvent.click(await findTab("Profile"));
 
@@ -280,7 +261,6 @@ describe("the shell", () => {
   });
 
   it("sends the old /dashboards to /visuals, query included", async () => {
-    server.use(http.get("*/api/v1/days", () => HttpResponse.json([])));
     renderAt("/dashboards?tab=meals&range=90d");
 
     expect(await findTab("Visuals")).toHaveAttribute("aria-current", "page");
@@ -296,10 +276,8 @@ describe("the shell", () => {
         `${path}?what=food&id=f1&name=Chicken+breast&range=7d`,
         "/history?q=Chicken+breast",
       ],
-      [
-        `${path}?what=exercise&id=e1&name=Bench+Press&view=sessions`,
-        "/history?id=e1&name=Bench+Press",
-      ],
+      // Search could pick more than Foods. Anything else opens plain History.
+      [`${path}?what=other&id=e1&name=Old+pick&view=days`, "/history"],
       [`${path}?what=food&range=7d`, "/history"],
     ]),
   )("translates the old Search URL %s to %s", async (from, to) => {
@@ -311,15 +289,15 @@ describe("the shell", () => {
   });
 
   it("returns each tab to where it was left, and resets it on a second tap", async () => {
-    renderAt("/exercise?day=2026-11-02");
-    await screen.findByRole("heading", { name: "Exercise on 2026-11-02" });
+    renderAt("/meals?day=2026-11-02");
+    await screen.findByRole("heading", { name: "Meals on 2026-11-02" });
 
     await userEvent.click(tab("History"));
     await screen.findByRole("heading", { level: 1, name: "History" });
     await userEvent.click(tab("Home"));
 
     expect(
-      await screen.findByRole("heading", { name: "Exercise on 2026-11-02" }),
+      await screen.findByRole("heading", { name: "Meals on 2026-11-02" }),
     ).toBeInTheDocument();
 
     // A second tap resets to the root: the Meals window, viewing today.
@@ -334,7 +312,6 @@ describe("the shell", () => {
   });
 
   it("returns Visuals to its Range, apart from History's", async () => {
-    server.use(http.get("*/api/v1/days", () => HttpResponse.json([])));
     renderAt("/visuals");
 
     await userEvent.selectOptions(
@@ -357,7 +334,7 @@ describe("the shell", () => {
 
   it("shows Problem Details when the API refuses a call", async () => {
     server.use(
-      http.get("*/api/v1/exercise-entries", () =>
+      http.get("*/api/v1/meals", () =>
         HttpResponse.json(
           {
             type: "about:blank",
@@ -370,7 +347,7 @@ describe("the shell", () => {
         ),
       ),
     );
-    renderAt("/exercise");
+    renderAt("/meals");
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The request is not valid.");

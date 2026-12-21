@@ -1,18 +1,8 @@
 import { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router";
 
-import { CatalogComboBox } from "../catalog/CatalogComboBox";
-import { exerciseCatalog, type CatalogItem } from "../catalog/catalogs";
-import { RecentChips } from "../catalog/RecentChips";
 import { RangeSelect } from "../components/RangeSelect";
-import { Segments } from "../components/Segments";
-import {
-  KINDS,
-  parseKindQuery,
-  rangeStart,
-  toKindParams,
-  type KindQuery,
-} from "../lib/kindQuery";
+import { parseRange, rangeStart, toRangeParams } from "../lib/range";
 import { useToday } from "../lib/useToday";
 import { loadDashboard } from "./loadDashboard";
 
@@ -20,34 +10,13 @@ import { loadDashboard } from "./loadDashboard";
 // until the chunk arrives. The frame above it renders at once.
 const Dashboard = lazy(loadDashboard);
 
-// ADR 0044's Visuals tab: ADR 0024's tiles and charts, framed like History. Meals
-// | Exercise and the Range are pinned on top; on Exercise the picker sits beside
-// the Range. Every choice lives in the URL, in the params History reads too, so an
-// old /dashboards link opens the same chart here.
+// ADR 0044's Visuals tab: ADR 0024's tiles and charts, framed like History, with the
+// Range pinned on top. The Range lives in the URL, in the param History reads too,
+// so an old /dashboards link opens the same chart here.
 export function VisualsScreen() {
   const [params, setParams] = useSearchParams();
   const today = useToday();
-  const query = parseKindQuery(params);
-  const from = rangeStart(query.range, today);
-
-  // Replace, not push: the phone's Back should leave Visuals, not undo each tap.
-  function update(change: Partial<KindQuery>) {
-    setParams(toKindParams({ ...query, ...change }), { replace: true });
-  }
-
-  function pickExercise(item: CatalogItem | null) {
-    update({ exercise: item && { id: item.id, name: item.name } });
-  }
-
-  const rangeSelect = (className: string) => (
-    <RangeSelect
-      value={query.range}
-      onChange={(range) => {
-        update({ range });
-      }}
-      className={className}
-    />
-  );
+  const range = parseRange(params);
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pb-4">
@@ -60,64 +29,25 @@ export function VisualsScreen() {
           Visuals
         </h1>
 
-        <Segments
-          label="Kind"
-          options={KINDS}
-          value={query.tab}
-          onChange={(tab) => {
-            update({ tab });
+        <RangeSelect
+          value={range}
+          onChange={(next) => {
+            // Replace, not push: the phone's Back should leave Visuals, not undo
+            // each tap.
+            setParams(toRangeParams(next), { replace: true });
           }}
         />
-
-        {query.tab === "meals" ? (
-          rangeSelect("")
-        ) : (
-          // The picker takes three quarters of the row, as on History. Read-only:
-          // Visuals never creates an Exercise, and an archived one still has
-          // history worth charting.
-          <div className="flex gap-2">
-            <div className="min-w-0 basis-3/4">
-              <CatalogComboBox
-                catalog={exerciseCatalog}
-                canCreate={false}
-                value={query.exercise && { ...query.exercise, archived: false }}
-                onChange={pickExercise}
-              />
-            </div>
-            {rangeSelect("basis-1/4")}
-          </div>
-        )}
       </div>
 
-      {query.tab === "exercise" && query.exercise === null ? (
-        // The pick is required (ADR 0033): with no `id` in the URL, the screen is
-        // this empty state and loads neither the chart chunk nor any Sessions.
-        <>
-          <RecentChips
-            catalog={exerciseCatalog}
-            title="Recent"
-            includeArchived
-            onPick={pickExercise}
-          />
-          <p className="mt-6 text-center text-muted">
-            Pick an Exercise to see its charts.
+      <Suspense
+        fallback={
+          <p role="status" className="text-faint">
+            Loading...
           </p>
-        </>
-      ) : (
-        <Suspense
-          fallback={
-            <p role="status" className="text-faint">
-              Loading...
-            </p>
-          }
-        >
-          <Dashboard
-            exercise={query.tab === "meals" ? null : query.exercise}
-            from={from}
-            to={today}
-          />
-        </Suspense>
-      )}
+        }
+      >
+        <Dashboard from={rangeStart(range, today)} to={today} />
+      </Suspense>
     </main>
   );
 }
