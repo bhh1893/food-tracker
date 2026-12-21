@@ -1,10 +1,10 @@
-import { Button } from "react-aria-components";
 import { Link, Navigate, Route, Routes } from "react-router";
 
 import { isSignupClosed, useMe } from "./auth/me";
 import { CATALOGS } from "./catalog/catalogs";
 import { PendingScreen } from "./auth/PendingScreen";
 import { SignupClosedScreen } from "./auth/SignupClosedScreen";
+import { MainButton } from "./components/MainButton";
 import { ProblemAlert } from "./components/ProblemAlert";
 import { HistoryScreen } from "./history/HistoryScreen";
 import { SearchRedirect } from "./history/SearchRedirect";
@@ -12,17 +12,19 @@ import { MealsWindow } from "./meals/MealsWindow";
 import { CatalogPage } from "./profile/CatalogPage";
 import { ProfileScreen } from "./profile/ProfileScreen";
 import { VisualsScreen } from "./visuals/VisualsScreen";
-import { WindowLayout } from "./screens/WindowLayout";
 import { AppShell } from "./shell/AppShell";
+import { Panel } from "./shell/Panel";
 import { RedirectKeepingQuery } from "./shell/RedirectKeepingQuery";
 
 function NotFound() {
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <Link className="text-action-ink underline" to="/">
-        Back to start
-      </Link>
+    <main>
+      <Panel title="Page not found" />
+      <div className="mx-auto max-w-md p-4">
+        <Link className="text-action-ink underline" to="/">
+          Back to start
+        </Link>
+      </div>
     </main>
   );
 }
@@ -52,12 +54,7 @@ export function App() {
       return (
         <main className="mx-auto flex max-w-md flex-col gap-4 p-6">
           <ProblemAlert error={me.error} />
-          <Button
-            className="rounded-xl bg-action px-4 py-3 text-base text-on-fill data-[pressed]:bg-action-pressed"
-            onPress={() => void me.refetch()}
-          >
-            Try again
-          </Button>
+          <MainButton onPress={() => void me.refetch()}>Try again</MainButton>
         </main>
       );
     }
@@ -91,9 +88,7 @@ export function App() {
       />
       <Route element={<AppShell />}>
         {/* Home */}
-        <Route element={<WindowLayout />}>
-          <Route path="/meals" element={<MealsWindow />} />
-        </Route>
+        <Route path="/meals" element={<MealsWindow />} />
         {/* History */}
         <Route path="/history" element={<HistoryScreen />} />
         {/* Visuals. The chart library loads only on the first visit (ADR 0044);

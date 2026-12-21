@@ -33,8 +33,8 @@ export function Segments<T extends string>({
       }}
       className={
         compact
-          ? "inline-flex gap-0.5 rounded-lg bg-inset p-0.5"
-          : "flex gap-1 rounded-xl bg-inset p-1"
+          ? "inline-flex gap-0.5 rounded-full bg-inset p-0.5"
+          : "flex gap-1 rounded-full bg-inset p-1"
       }
     >
       {options.map((option) => (
@@ -43,9 +43,9 @@ export function Segments<T extends string>({
           id={option.id}
           className={`${
             compact
-              ? "rounded-md px-2.5 py-1 text-sm"
-              : "flex-1 rounded-lg px-2 py-2 text-base whitespace-nowrap"
-          } text-on-inset data-selected:bg-card data-selected:font-semibold data-selected:text-ink data-selected:shadow-sm`}
+              ? "rounded-full px-3 py-1 text-sm"
+              : "flex-1 rounded-full px-1 py-2 text-base whitespace-nowrap"
+          } text-on-inset data-selected:bg-action data-selected:text-on-fill`}
         >
           {option.label}
         </ToggleButton>

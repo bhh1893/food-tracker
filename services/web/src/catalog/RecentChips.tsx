@@ -22,10 +22,11 @@ export function RecentChips({ catalog, onPick, isDisabled }: RecentChipsProps) {
     return null;
   }
   return (
+    // shrink-0: a scrolling box has no minimum height, so a short sheet would squash it.
     <div
       role="group"
       aria-label={`Recent ${catalog.label}s`}
-      className="flex gap-2 overflow-x-auto pb-1"
+      className="flex shrink-0 gap-2 overflow-x-auto pb-1"
     >
       {items.map((item) => (
         <Button

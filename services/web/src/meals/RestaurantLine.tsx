@@ -22,7 +22,9 @@ export function RestaurantLine({
 }: RestaurantLineProps) {
   return (
     // min-w-0 lets a name with no spaces break instead of pushing past the edge.
-    <li className={`min-w-0 wrap-break-word text-restaurant-ink ${className}`}>
+    <li
+      className={`min-w-0 font-semibold wrap-break-word text-restaurant-ink ${className}`}
+    >
       {restaurants.map((restaurant, index) => (
         <Fragment key={restaurant.id}>
           {index > 0 && " · "}

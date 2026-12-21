@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { RangeSelect } from "../components/RangeSelect";
 import { parseRange, rangeStart, toRangeParams } from "../lib/range";
 import { useToday } from "../lib/useToday";
+import { Panel } from "../shell/Panel";
 import { loadDashboard } from "./loadDashboard";
 
 // React.lazy calls loadDashboard on the first render of <Dashboard>, and suspends
@@ -19,16 +20,10 @@ export function VisualsScreen() {
   const range = parseRange(params);
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pb-4">
-      {/* Pinned like History's frame (ADR 0033): sticky, so the page keeps one
-          scroll, with an opaque background that hides the charts passing under.
-          z-10 stays under the tab bar (z-40) and sheets (z-50). */}
-      <div className="sticky top-0 z-10 flex flex-col gap-4 border-b border-edge bg-page pt-4 pb-4">
-        {/* No Back link: Visuals is the tab's root, and the bar leaves it. */}
-        <h1 className="text-center text-xl font-semibold text-action-ink">
-          Visuals
-        </h1>
-
+    <main>
+      {/* Pinned like History's frame (ADR 0033). No Back link: Visuals is the tab's
+          root, and the bar leaves it. */}
+      <Panel title="Visuals" pinned>
         <RangeSelect
           value={range}
           onChange={(next) => {
@@ -37,17 +32,19 @@ export function VisualsScreen() {
             setParams(toRangeParams(next), { replace: true });
           }}
         />
-      </div>
+      </Panel>
 
-      <Suspense
-        fallback={
-          <p role="status" className="text-faint">
-            Loading...
-          </p>
-        }
-      >
-        <Dashboard from={rangeStart(range, today)} to={today} />
-      </Suspense>
+      <div className="mx-auto flex max-w-md flex-col gap-4 p-4">
+        <Suspense
+          fallback={
+            <p role="status" className="text-faint">
+              Loading...
+            </p>
+          }
+        >
+          <Dashboard from={rangeStart(range, today)} to={today} />
+        </Suspense>
+      </div>
     </main>
   );
 }

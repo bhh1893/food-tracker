@@ -111,12 +111,12 @@ html {
 }
 
 /* The bottom bar's footprint, the one source for everything that must clear it
-   (ADR 0031): the bar's height plus its lift off the screen's bottom edge.
+   (ADR 0031): the height of its tabs plus their lift off the screen's bottom edge.
    --tab-bar-gap is the spacing between the bar and what sits above it.
-   The lift: iOS reserves ~34px (safe-area-inset-bottom) for the home indicator,
-   but the indicator itself is a thin line ~8px up. Sitting 14px into the reserved
-   strip keeps the pill ~20px from the edge, clear of the line; phones with no
-   indicator (inset 0) get 0.5rem. */
+   The lift is the bar's own bottom padding. iOS reserves ~34px
+   (safe-area-inset-bottom) for the home indicator, but the indicator itself is a
+   thin line ~8px up. Sitting 14px into the reserved strip keeps the tabs ~20px from
+   the edge, clear of the line; phones with no indicator (inset 0) get 0.5rem. */
 :root {
   --tab-bar-height: 4rem;
   --tab-bar-gap: 0.75rem;

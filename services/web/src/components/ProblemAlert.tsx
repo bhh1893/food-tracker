@@ -12,9 +12,9 @@ export function ProblemAlert({ error }: ProblemAlertProps) {
   return (
     <div
       role="alert"
-      className="rounded-xl bg-danger-soft p-4 text-base text-danger"
+      className="rounded-3xl bg-danger-soft p-4 text-base text-danger"
     >
-      <p className="font-semibold">
+      <p className="font-display font-semibold">
         {problem?.title ?? "Can't reach the server"}
       </p>
       {problem?.detail && <p>{problem.detail}</p>}

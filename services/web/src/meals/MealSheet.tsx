@@ -13,6 +13,7 @@ import { DEFAULT_CATEGORY } from "../catalog/restaurantCategory";
 import { Sheet } from "../components/Sheet";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { fieldClass, labelClass } from "../components/formStyles";
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { formatDay } from "../lib/day";
 import { defaultOccurredAt } from "../lib/occurred";
@@ -260,13 +261,13 @@ export function MealSheet({ day, saved, kind, onClose }: MealSheetProps) {
                   Delete Meal
                 </Button>
               )}
-              <Button
+              <MainButton
                 type="submit"
-                className={`rounded-xl p-3 text-base font-semibold data-disabled:bg-disabled ${draft.kind === "foods" ? "bg-food-button text-on-fill" : "bg-restaurant-button text-on-fill"}`}
+                tone={draft.kind === "foods" ? "food" : "restaurant"}
                 isDisabled={meal === null || putMeal.isPending}
               >
                 Save
-              </Button>
+              </MainButton>
             </div>
           )}
         </div>
@@ -314,8 +315,8 @@ function FoodsPart({
           value={picked}
           onChange={setPicked}
         />
-        <Button
-          className="rounded-xl bg-food-button p-3 text-base font-semibold text-on-fill data-disabled:bg-disabled"
+        <MainButton
+          tone="food"
           isDisabled={picked === null}
           onPress={() => {
             if (picked) {
@@ -324,7 +325,7 @@ function FoodsPart({
           }}
         >
           Add
-        </Button>
+        </MainButton>
       </div>
       <RecentChips catalog={foodCatalog} onPick={add} />
       {/* min-h-28 keeps about one row in view when the keyboard shrinks the sheet. */}
@@ -432,8 +433,8 @@ function RestaurantPart({ restaurants, onAdd, onRemove }: RestaurantPartProps) {
           value={picked}
           onChange={setPicked}
         />
-        <Button
-          className="rounded-xl bg-restaurant-button p-3 text-base font-semibold text-on-fill data-disabled:bg-disabled"
+        <MainButton
+          tone="restaurant"
           isDisabled={picked === null || !canAdd(picked)}
           onPress={() => {
             if (picked) {
@@ -442,7 +443,7 @@ function RestaurantPart({ restaurants, onAdd, onRemove }: RestaurantPartProps) {
           }}
         >
           Add
-        </Button>
+        </MainButton>
       </div>
       <RecentChips
         catalog={restaurantCatalog}

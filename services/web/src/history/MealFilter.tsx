@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Button, Input, Label, SearchField } from "react-aria-components";
 
 import { ClearIcon } from "../components/ClearIcon";
+import { fieldBoxClass, labelClass } from "../components/formStyles";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 
 // The combobox's pause: long enough that typing "chicken" asks once, short enough
@@ -48,10 +49,12 @@ export function MealFilter({ value, onCommit }: MealFilterProps) {
           onCommit("");
         }
       }}
-      className="flex flex-col gap-1"
+      className={labelClass}
     >
-      <Label className="text-sm font-semibold text-muted">Filter Days</Label>
-      <div className="flex items-center rounded-xl border border-field bg-card focus-within:ring-2 focus-within:ring-action">
+      <Label>Filter Days</Label>
+      <div
+        className={`flex items-center ${fieldBoxClass} focus-within:ring-2 focus-within:ring-action`}
+      >
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"

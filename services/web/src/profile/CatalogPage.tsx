@@ -20,8 +20,10 @@ import { categoryName } from "../catalog/restaurantCategory";
 import { RestaurantSheet } from "../catalog/RestaurantSheet";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { chipClass, fieldClass } from "../components/formStyles";
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { FoodSheet } from "../foods/FoodSheet";
+import { Panel } from "../shell/Panel";
 
 const tagClass = "rounded-full bg-inset px-2 text-sm text-on-inset";
 
@@ -63,16 +65,9 @@ export function CatalogPage({ catalog }: CatalogPageProps) {
     // Laid out like Home's window: at least a screen tall above the bar, so the Add
     // button sits at the bottom even on a short list. No Back link: tapping
     // Profile in the bar returns there.
-    <main className="mx-auto flex min-h-[calc(100dvh-var(--tab-bar-footprint))] max-w-md flex-col gap-4 px-4 pb-(--tab-bar-gap)">
-      {/* Pinned while the list scrolls under it: sticky, so the page keeps one scroll
-          (no nested scroll box). It owns the page's top padding, so nothing shows
-          above it once stuck, and an opaque background hides the rows passing under.
-          z-10 stays under the tab bar (z-40) and sheets (z-50). */}
-      <div className="sticky top-0 z-10 flex flex-col gap-4 border-b border-edge bg-page pt-4 pb-4">
-        <h1 className="text-center text-xl font-semibold text-action-ink">
-          {catalog.plural}
-        </h1>
-
+    <main className="flex min-h-[calc(100dvh-var(--tab-bar-footprint))] flex-col">
+      {/* Pinned, so the search and filters stay in reach on a long list. */}
+      <Panel title={catalog.plural} pinned>
         <input
           type="search"
           aria-label={`Search ${catalog.plural}`}
@@ -114,34 +109,37 @@ export function CatalogPage({ catalog }: CatalogPageProps) {
             Show archived
           </ToggleButton>
         </div>
+      </Panel>
+
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-4 pb-(--tab-bar-gap)">
+        {list.error && <ProblemAlert error={list.error} />}
+        {list.data ? (
+          <Results
+            catalog={catalog}
+            all={list.data}
+            filters={filters}
+            onOpen={openItem}
+          />
+        ) : (
+          !list.error && (
+            <p role="status" className="text-faint">
+              Loading...
+            </p>
+          )
+        )}
+
+        {/* Sticky just above the bar, and last in the page, so when scrolled to the end
+            it rests below the last item instead of covering it. */}
+        <MainButton
+          large
+          className="sticky bottom-[calc(var(--tab-bar-footprint)+var(--tab-bar-gap))] mt-auto w-full"
+          onPress={() => {
+            setOpen({ id: null });
+          }}
+        >
+          Add {catalog.label}
+        </MainButton>
       </div>
-
-      {list.error && <ProblemAlert error={list.error} />}
-      {list.data ? (
-        <Results
-          catalog={catalog}
-          all={list.data}
-          filters={filters}
-          onOpen={openItem}
-        />
-      ) : (
-        !list.error && (
-          <p role="status" className="text-faint">
-            Loading...
-          </p>
-        )
-      )}
-
-      {/* Sticky just above the bar, and last in the page, so when scrolled to the end
-          it rests below the last item instead of covering it. */}
-      <Button
-        className="sticky bottom-[calc(var(--tab-bar-footprint)+var(--tab-bar-gap))] mt-auto w-full rounded-2xl bg-action p-4 text-lg font-semibold text-on-fill data-pressed:bg-action-pressed"
-        onPress={() => {
-          setOpen({ id: null });
-        }}
-      >
-        Add {catalog.label}
-      </Button>
 
       {/* Keyed on the item, so opening a clashing item from a sheet starts a fresh
           form instead of keeping this one's draft. */}

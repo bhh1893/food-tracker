@@ -3,11 +3,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createQueryClient } from "./api/query-client";
 import { App } from "./App";
 import { reloadIntoSignIn } from "./auth/reload";
+import { panelTone } from "./components/tones";
 import { toDay } from "./lib/day";
 import { CurrentUrl } from "./test-current-url";
 import { emptyDay, signedInAs } from "./test-handlers";
@@ -330,6 +331,49 @@ describe("the shell", () => {
     expect(screen.getByLabelText("url")).toHaveTextContent(
       /^\/visuals\?range=90d$/,
     );
+  });
+
+  // The browser reads the status bar's color from a <meta> tag, which cannot use the
+  // tokens itself. jsdom loads no stylesheet, so the test sets the two it needs.
+  it("keeps the phone's status bar the color of the open tab's panel", async () => {
+    const root = document.documentElement;
+    root.style.setProperty("--color-food-panel", "green");
+    root.style.setProperty("--color-profile-panel", "brown");
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.append(meta);
+    onTestFinished(() => {
+      meta.remove();
+      root.removeAttribute("style");
+    });
+    renderAt("/history");
+
+    await findTab("History");
+    expect(meta.content).toBe("green");
+
+    await userEvent.click(tab("Profile"));
+    expect(meta.content).toBe("brown");
+
+    await userEvent.click(tab("Visuals"));
+    expect(meta.content).toBe("green");
+  });
+
+  // Exact classes, since the color is the behavior: one tone for both, always.
+  it.each([
+    ["/meals", "food"],
+    ["/history", "food"],
+    ["/visuals", "food"],
+    ["/profile", "profile"],
+    ["/profile/foods", "profile"],
+    ["/profile/restaurants", "profile"],
+    ["/no-such-page", "profile"],
+  ] as const)("draws %s's panel and bar in %s", async (path, tone) => {
+    renderAt(path);
+
+    const bar = await screen.findByRole("navigation", { name: "Tabs" });
+    const panel = screen.getByRole("heading", { level: 1 }).closest("header");
+    expect(bar).toHaveClass(panelTone[tone]);
+    expect(panel).toHaveClass(panelTone[tone]);
   });
 
   it("shows Problem Details when the API refuses a call", async () => {

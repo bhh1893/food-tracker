@@ -14,6 +14,8 @@ import {
 import { ApiError } from "../api/client";
 import { Sheet } from "../components/Sheet";
 import { ClearIcon } from "../components/ClearIcon";
+import { fieldBoxClass } from "../components/formStyles";
+import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 import { uuidv7 } from "../lib/uuidv7";
@@ -181,7 +183,9 @@ export function CatalogComboBox({
         onChange={selectRow}
       >
         <Label className="text-sm font-semibold text-muted">{label}</Label>
-        <div className="flex rounded-xl border border-field bg-card focus-within:ring-2 focus-within:ring-action">
+        <div
+          className={`flex ${fieldBoxClass} focus-within:ring-2 focus-within:ring-action`}
+        >
           <Input
             className="w-full min-w-0 rounded-xl bg-transparent p-3 text-base outline-none"
             placeholder={catalog.placeholder}
@@ -263,14 +267,13 @@ export function CatalogComboBox({
             </Button>
           ))}
           {conflict.canCreateAnyway && (
-            <Button
-              className="rounded-xl bg-action p-3 text-base text-on-fill"
+            <MainButton
               onPress={() => {
                 create(conflict.id, conflict.name, true);
               }}
             >
               Create "{conflict.name}" anyway
-            </Button>
+            </MainButton>
           )}
           <Button slot="close" className="p-2 text-base text-muted">
             Cancel

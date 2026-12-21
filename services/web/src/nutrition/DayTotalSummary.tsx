@@ -5,6 +5,7 @@ import {
   categoryName,
   type RestaurantCategory,
 } from "../catalog/restaurantCategory";
+import { blockClass } from "../components/tones";
 import { formatKcal, formatMacros, type DayTotal } from "./totals";
 
 // "warn" flags a total to read with care. "restaurant" is the Restaurant color on a
@@ -30,7 +31,7 @@ function Badge({
 // only the Foods that need a label (ADR 0032). Back returns to this Day.
 const MISSING_FOODS = "/profile/foods?missing=1";
 
-const sectionClass = "flex flex-col gap-1 rounded-2xl p-4";
+const sectionClass = "flex flex-col gap-1";
 
 // The viewed Day's calories and macros, at the top of the Meals window (ADR 0023).
 // Two Days are not a plain sum, and each says so rather than pass as one. A
@@ -51,7 +52,7 @@ export function DayTotalSummary({
     return (
       <section
         aria-label="Day total"
-        className={`${sectionClass} bg-restaurant-block text-on-restaurant`}
+        className={`${sectionClass} ${blockClass.restaurant}`}
       >
         <div className="flex flex-wrap gap-2">
           {categories.map((category) => (
@@ -67,7 +68,7 @@ export function DayTotalSummary({
   return (
     <section
       aria-label="Day total"
-      className={`${sectionClass} bg-food-block text-on-food`}
+      className={`${sectionClass} ${blockClass.food}`}
     >
       <div className="flex items-center justify-between gap-2">
         <p className="font-display text-lg font-semibold">
