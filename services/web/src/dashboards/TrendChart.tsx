@@ -30,7 +30,7 @@ const MS_PER_DAY = 86_400_000;
 // One Day on the chart, drawn on the line at `value`.
 export interface TrendPoint {
   day: string;
-  value: number | null;
+  value: number;
   // Drawn in pink: a Day of another kind on the same line, such as a Restaurant
   // Day. Its kind is a property of the point, not a second series (ADR 0033).
   accent?: boolean;
@@ -49,8 +49,8 @@ interface TrendChartProps {
   formatValue: (value: number) => string;
   // Name an accent point and a ring in the legend, the tooltip and the table. The
   // legend names each only when the chart has such points.
-  accentLabel?: string;
-  hollowLabel?: string;
+  accentLabel: string;
+  hollowLabel: string;
 }
 
 // A Day as a whole number of days, so the axis is spaced by the calendar and a
@@ -115,9 +115,9 @@ function LegendKey({ kind, label }: { kind: "dot" | "ring"; label: string }) {
   );
 }
 
-// One measure over time: a line through the Days that have a value, with the gaps
-// between them left as gaps. A chart | table switch shows the same points as a
-// table instead, so nothing depends on hovering or on telling two colors apart.
+// One measure over time: a line through the Days that have a value, spaced by the
+// calendar. A chart | table switch shows the same points as a table instead, so
+// nothing depends on hovering or on telling two colors apart.
 export function TrendChart({
   title,
   points,
@@ -132,10 +132,10 @@ export function TrendChart({
   const byT = new Map(data.map((point) => [point.t, point]));
   const dense = data.length > MAX_DOTTED_POINTS;
   const legend = [
-    data.some((point) => point.accent === true) && accentLabel !== undefined
+    data.some((point) => point.accent === true)
       ? { kind: "dot" as const, label: accentLabel }
       : null,
-    data.some((point) => point.hollow === true) && hollowLabel !== undefined
+    data.some((point) => point.hollow === true)
       ? { kind: "ring" as const, label: hollowLabel }
       : null,
   ].filter((key) => key !== null);
@@ -143,12 +143,12 @@ export function TrendChart({
   const end = dayNumber(to);
   // Over a long range the day of the month is noise; the year is what orients.
   const tickFormat = end - start > 180 ? MONTH_YEAR : MONTH_DAY;
-  const yTicks = niceTicks(data.flatMap((point) => point.value ?? []));
+  const yTicks = niceTicks(data.map((point) => point.value));
   // Markers shrink when there are many, so a year of them does not smear together.
   const scale = dense ? 0.6 : 1;
 
   return (
-    <figure className="flex flex-col gap-2 rounded-2xl border border-edge bg-card p-3">
+    <figure className="flex flex-col gap-2 rounded-3xl border border-edge bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <figcaption className="font-display font-semibold">{title}</figcaption>
         <Segments
@@ -206,7 +206,7 @@ export function TrendChart({
                 isAnimationActive={false}
                 content={({ active, label }) => {
                   const point = active ? byT.get(Number(label)) : undefined;
-                  if (point?.value == null) {
+                  if (point === undefined) {
                     return null;
                   }
                   return (
@@ -215,10 +215,10 @@ export function TrendChart({
                         {formatValue(point.value)}
                       </p>
                       <p className="text-muted">{formatDay(point.day)}</p>
-                      {point.accent === true && accentLabel !== undefined && (
+                      {point.accent === true && (
                         <p className="text-muted">{accentLabel}</p>
                       )}
-                      {point.hollow === true && hollowLabel !== undefined && (
+                      {point.hollow === true && (
                         <p className="text-muted">{hollowLabel}</p>
                       )}
                       {point.detail !== undefined && (
@@ -234,8 +234,6 @@ export function TrendChart({
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                // A Day with no value is left off, and the line joins its neighbors.
-                connectNulls
                 isAnimationActive={false}
                 activeDot={({ cx, cy, index }) => {
                   const point = data[index];
@@ -256,12 +254,7 @@ export function TrendChart({
                 }}
                 dot={({ cx, cy, index }) => {
                   const point = data[index];
-                  if (
-                    point === undefined ||
-                    point.value === null ||
-                    cx == null ||
-                    cy == null
-                  ) {
+                  if (point === undefined || cx == null || cy == null) {
                     return null;
                   }
                   // An accent point and a ring are always drawn, however dense: each
@@ -339,7 +332,7 @@ export function TrendChart({
                       ` ${point.day.slice(0, 4)}`}
                   </td>
                   <td className="py-1 pr-2 tabular-nums">
-                    {point.value === null ? "" : formatValue(point.value)}
+                    {formatValue(point.value)}
                   </td>
                   <td className="py-1 text-muted">{notes.join(" · ")}</td>
                 </tr>

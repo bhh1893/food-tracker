@@ -1,52 +1,58 @@
 import { ProblemAlert } from "../components/ProblemAlert";
-import { useDayTotals } from "../nutrition/queries";
-import { formatKcal, formatMacros } from "../nutrition/totals";
+import { formatKcal, formatMacros, type DayTotal } from "../nutrition/totals";
 import { StatTiles } from "./StatTiles";
 import { historyStart, summarizeMeals } from "./stats";
 import { TrendChart } from "./TrendChart";
 
-interface MealsDashboardProps {
+interface ChartsProps {
+  totals: DayTotal[];
   // Null means all of history.
   from: string | null;
   to: string;
 }
 
-// Calories per Day (ADR 0024), from GET /days. A Restaurant Day is a pink point
-// on the line at the User's flat value (ADR 0033). An Incomplete Day is a ring: it
-// under-reports. The flat value is set on Profile (ADR 0032).
+interface MealsDashboardProps extends Omit<ChartsProps, "totals"> {
+  // The screen's GET /days read: undefined until it answers.
+  totals: DayTotal[] | undefined;
+  error: unknown;
+}
+
+// Calories per Day (ADR 0024). A Restaurant Day is a pink point on the line at the
+// User's flat value (ADR 0033). An Incomplete Day is a ring: it under-reports. The
+// flat value is set on Profile (ADR 0032).
+//
+// The Day Totals come from the screen, whose panel shows their average before this
+// file has loaded, so the panel and the chart always show the same answer.
 //
 // The entry of its own chunk: Visuals imports this file with import() on its first
 // visit, so the chart library loads then and not with the app (ADR 0044). Nothing
 // outside this folder may import it statically, or the chart library would join the
 // main bundle again.
-export default function MealsDashboard({ from, to }: MealsDashboardProps) {
-  const totals = useDayTotals(from, to);
-
+export default function MealsDashboard({
+  totals,
+  error,
+  from,
+  to,
+}: MealsDashboardProps) {
   return (
     <>
-      {totals.error && <ProblemAlert error={totals.error} />}
-      {totals.data === undefined && !totals.error && (
+      {error != null && <ProblemAlert error={error} />}
+      {totals === undefined && error == null && (
         <p role="status" className="text-faint">
           Loading...
         </p>
       )}
-      {totals.data?.length === 0 && (
+      {totals?.length === 0 && (
         <p className="text-faint">No Meals in this range.</p>
       )}
-      {totals.data !== undefined && totals.data.length > 0 && (
-        <Charts totals={totals.data} from={from} to={to} />
+      {totals !== undefined && totals.length > 0 && (
+        <Charts totals={totals} from={from} to={to} />
       )}
     </>
   );
 }
 
-function Charts({
-  totals,
-  from,
-  to,
-}: MealsDashboardProps & {
-  totals: NonNullable<ReturnType<typeof useDayTotals>["data"]>;
-}) {
+function Charts({ totals, from, to }: ChartsProps) {
   const summary = summarizeMeals(totals);
   const start =
     from ??
@@ -77,20 +83,15 @@ function Charts({
       <StatTiles
         stats={[
           {
-            label: "avg",
-            value:
-              summary.averageKcal === null
-                ? "–"
-                : formatKcal(summary.averageKcal),
-            note: `${String(summary.days)} ${summary.days === 1 ? "day" : "days"}`,
-          },
-          {
             label: "restaurant",
             value: String(summary.restaurantDays),
+            color: "bg-restaurant-block text-on-restaurant",
           },
           {
+            // Tan, "read with care": these Days pull the average down.
             label: "incomplete",
             value: String(summary.incompleteDays),
+            color: "bg-warn-soft text-warn-ink",
           },
         ]}
       />
