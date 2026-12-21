@@ -262,7 +262,7 @@ export function MealSheet({ day, saved, kind, onClose }: MealSheetProps) {
               )}
               <Button
                 type="submit"
-                className={`rounded-xl p-3 text-base font-semibold data-disabled:bg-disabled ${draft.kind === "foods" ? "bg-food text-on-food" : "bg-restaurant text-on-restaurant"}`}
+                className={`rounded-xl p-3 text-base font-semibold data-disabled:bg-disabled ${draft.kind === "foods" ? "bg-food-button text-on-fill" : "bg-restaurant-button text-on-fill"}`}
                 isDisabled={meal === null || putMeal.isPending}
               >
                 Save
@@ -315,7 +315,7 @@ function FoodsPart({
           onChange={setPicked}
         />
         <Button
-          className="rounded-xl bg-food p-3 text-base font-semibold text-on-food data-disabled:bg-disabled"
+          className="rounded-xl bg-food-button p-3 text-base font-semibold text-on-fill data-disabled:bg-disabled"
           isDisabled={picked === null}
           onPress={() => {
             if (picked) {
@@ -342,7 +342,7 @@ function FoodsPart({
                 className="flex flex-col gap-2 px-3 py-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="py-2 font-medium">{row.food.name}</span>
+                  <span className="py-2 font-semibold">{row.food.name}</span>
                   <Button
                     aria-label={`Remove ${row.food.name}`}
                     className="rounded-lg p-2 text-base text-action-ink data-disabled:text-disabled"
@@ -433,7 +433,7 @@ function RestaurantPart({ restaurants, onAdd, onRemove }: RestaurantPartProps) {
           onChange={setPicked}
         />
         <Button
-          className="rounded-xl bg-restaurant p-3 text-base font-semibold text-on-restaurant data-disabled:bg-disabled"
+          className="rounded-xl bg-restaurant-button p-3 text-base font-semibold text-on-fill data-disabled:bg-disabled"
           isDisabled={picked === null || !canAdd(picked)}
           onPress={() => {
             if (picked) {
@@ -462,7 +462,7 @@ function RestaurantPart({ restaurants, onAdd, onRemove }: RestaurantPartProps) {
                 aria-label={restaurant.name}
                 className="flex items-center justify-between px-3 py-1"
               >
-                <span className="flex items-center gap-2 py-2 font-medium text-restaurant-ink">
+                <span className="flex items-center gap-2 py-2 font-semibold text-restaurant-ink">
                   <CategoryIcon category={restaurant.category} />
                   {restaurant.name}
                 </span>

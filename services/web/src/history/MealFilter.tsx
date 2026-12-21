@@ -50,7 +50,7 @@ export function MealFilter({ value, onCommit }: MealFilterProps) {
       }}
       className="flex flex-col gap-1"
     >
-      <Label className="text-sm font-medium text-muted">Filter Days</Label>
+      <Label className="text-sm font-semibold text-muted">Filter Days</Label>
       <div className="flex items-center rounded-xl border border-field bg-card focus-within:ring-2 focus-within:ring-action">
         <svg
           aria-hidden="true"

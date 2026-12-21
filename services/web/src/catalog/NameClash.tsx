@@ -41,7 +41,7 @@ export function NameClash({
           <li key={match.id}>
             {onOpen ? (
               <Button
-                className="w-full rounded-xl border border-field bg-card p-3 text-left text-base data-pressed:bg-inset"
+                className="w-full rounded-xl border border-field bg-card p-3 text-left font-sans text-base font-normal data-pressed:bg-inset"
                 onPress={() => {
                   onOpen(match);
                 }}

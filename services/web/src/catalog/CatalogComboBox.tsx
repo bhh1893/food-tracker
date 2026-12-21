@@ -180,7 +180,7 @@ export function CatalogComboBox({
         }}
         onChange={selectRow}
       >
-        <Label className="text-sm font-medium text-muted">{label}</Label>
+        <Label className="text-sm font-semibold text-muted">{label}</Label>
         <div className="flex rounded-xl border border-field bg-card focus-within:ring-2 focus-within:ring-action">
           <Input
             className="w-full min-w-0 rounded-xl bg-transparent p-3 text-base outline-none"
@@ -254,7 +254,7 @@ export function CatalogComboBox({
           {conflict.matches.map((match) => (
             <Button
               key={match.id}
-              className="rounded-xl border border-field p-3 text-left text-base data-pressed:bg-inset"
+              className="rounded-xl border border-field p-3 text-left font-sans text-base font-normal data-pressed:bg-inset"
               onPress={() => {
                 chooseMatch(match);
               }}

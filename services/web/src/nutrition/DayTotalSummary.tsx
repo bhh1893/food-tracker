@@ -51,7 +51,7 @@ export function DayTotalSummary({
     return (
       <section
         aria-label="Day total"
-        className={`${sectionClass} bg-restaurant-soft text-on-restaurant`}
+        className={`${sectionClass} bg-restaurant-block text-on-restaurant`}
       >
         <div className="flex flex-wrap gap-2">
           {categories.map((category) => (
@@ -67,10 +67,12 @@ export function DayTotalSummary({
   return (
     <section
       aria-label="Day total"
-      className={`${sectionClass} bg-food-soft text-on-food`}
+      className={`${sectionClass} bg-food-block text-on-food`}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-lg font-semibold">{formatKcal(total.kcal)}</p>
+        <p className="font-display text-lg font-semibold">
+          {formatKcal(total.kcal)}
+        </p>
         {total.incomplete && (
           <Link to={MISSING_FOODS} className={`${badgeClass} ${TONES.warn}`}>
             Incomplete <span aria-hidden="true">›</span>

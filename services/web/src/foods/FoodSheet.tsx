@@ -214,7 +214,7 @@ function FoodForm({ food, onClose, onOpen }: FoodFormProps) {
           both being grams, though Clear leaves it alone. */}
       <fieldset aria-labelledby={nutritionId} className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span id={nutritionId} className="font-medium">
+          <span id={nutritionId} className="font-semibold">
             Nutrition, as on the label
           </span>
           <Button
@@ -318,7 +318,7 @@ function ReferenceSearch({ onPick }: ReferenceSearchProps) {
         onInputChange={setText}
         onChange={select}
       >
-        <Label className="text-sm font-medium text-muted">
+        <Label className="text-sm font-semibold text-muted">
           Fill from reference
         </Label>
         <div className="flex rounded-xl border border-field bg-card focus-within:ring-2 focus-within:ring-action">

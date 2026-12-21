@@ -4,4 +4,4 @@ export const fieldClass =
 export const chipClass =
   "rounded-full border border-field px-3 py-1 text-base data-selected:border-action data-selected:bg-action data-selected:text-on-fill";
 export const labelClass =
-  "flex min-w-0 flex-col gap-1 text-sm font-medium text-muted";
+  "flex min-w-0 flex-col gap-1 text-sm font-semibold text-muted";

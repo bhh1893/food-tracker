@@ -30,7 +30,7 @@ export function RecentChips({ catalog, onPick, isDisabled }: RecentChipsProps) {
       {items.map((item) => (
         <Button
           key={item.id}
-          className="shrink-0 rounded-full border border-field px-3 py-1 text-base whitespace-nowrap data-disabled:text-disabled data-pressed:bg-inset"
+          className="shrink-0 rounded-full border border-field px-3 py-1 font-sans text-base font-normal whitespace-nowrap data-disabled:text-disabled data-pressed:bg-inset"
           isDisabled={isDisabled?.(item) ?? false}
           onPress={() => {
             onPick(item);
