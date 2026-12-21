@@ -73,7 +73,7 @@ Photos can show faces, a home or a receipt, and originals can carry GPS. They si
 | A photo leaks through Cloudflare's cache | Mitigated | `Cache-Control: private` plus the `/api/*` cache bypass; the `cf-cache-status` check (ADR 0037) |
 | Polyglot file or a mismatched type | Mitigated | Signature allowlist with `415`; views re-encoded; served as `image/jpeg` with `nosniff`; originals never served |
 | Decompression bomb | Mitigated | Header size ≤ 2048 px before decoding, plus `MAX_IMAGE_PIXELS` |
-| Pillow exploit inside `api`, now with a route out to Google | Accepted | Narrow input and patching, above; egress only to `googleapis.com`; revisit triggers above |
+| Pillow exploit inside `api`, now with a route out to Google | Accepted | Narrow input and patching, above; egress only to the Google hosts in ADR 0046, Postgres and cluster DNS; revisit triggers above |
 | One User fills the storage | Mitigated | Byte caps, 60 uploads a day, 50 GiB cap, `507` when full |
 | Memory exhausted in `api` | Mitigated | 4 upload slots, 1 decode, 384Mi |
 | Photos readable by the owner and Google, GPS in originals | Accepted | Drive encrypts at rest with Google's keys; invitees are told at approval |
