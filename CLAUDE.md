@@ -16,7 +16,7 @@ From a mobile website, the user logs a meal or strength exercise through a struc
 
 ## Hard constraints
 
-- **Portable infra.** First target: local VMs via Vagrant. Later: AWS, Azure, or others with no service code changes. Keep services cloud-agnostic: config comes from env vars, no provider SDKs in service code, and provider specifics live only in IaC.
+- **Portable infra.** First target: local VMs via Vagrant. Later: AWS, Azure, or others with no service code changes. Keep services cloud-agnostic: config comes from env vars, no provider SDKs in service code, and provider specifics live only in IaC. One written exception: `api`'s Google Drive adapter for Meal Photos, fenced in one module (ADR 0046).
 - **Monorepo, nested layout.** Services live in `services/<svc>/` and own their `src/`, `k8s/`, and `Dockerfile`; platform infra (`iac/`, `k8s/`) lives at the root. Services share only the generated OpenAPI contract, never code. See `docs/adr/0003-monorepo-layout.md`.
 
 ## Teaching framework

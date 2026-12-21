@@ -63,6 +63,13 @@ Every secret value is generated once on the dev VM into files outside the repo, 
 - **`cloudflare-terraform-token`:** made in the dashboard, scoped to the tunnel and the one zone, read into `CLOUDFLARE_API_TOKEN` at apply time. It never enters the cluster or CI.
 - Terraform state sits in `~/.config/health-tracker/terraform/` and holds no secret. Details and rotation in ADR 0029.
 
+## Drive secrets (amended by ADR 0046)
+
+- **`drive-refresh-token`:** printed once by the consent script on the Windows host, then entered with the hidden-prompt command. **`drive-client-secret`:** from the Drive OAuth client in the Google Cloud console, entered the same way.
+- `apply-secrets` loads both into one Secret, `drive` (`refresh-token`, `client-secret`), read by `api` as env vars. The Drive client ID and folder ID are not secret and live in git.
+- **The refresh token reaches only files the app created** (`drive.file`), not the rest of the owner's Drive. Rotate only on suspected exposure: revoke at the Google account, rerun consent, `apply-secrets`, restart `api`.
+- **Losing the dev VM** loses both files. Recovery is a new client secret in the console and a fresh consent, a few minutes. The photos are untouched: they live in Drive.
+
 ## Considered Options
 
 - **SOPS + age (encrypted values in git).** The closest alternative and common on real teams. Rejected for v1: the age key must still be stored somewhere, Argo CD would need a plugin to decrypt, and the dev VM stays the single point of failure.

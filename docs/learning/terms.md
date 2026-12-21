@@ -741,3 +741,11 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **Push monitoring (alerting)**: the system tells you, through an alert delivered by something like Alertmanager or ntfy; fresher, but one more service that itself needs watching.
 - **metrics-server**: the Kubernetes add-on that samples live CPU and memory per pod for `kubectl top`; it keeps no history.
 - **`OOMKilled`**: the reason Kubernetes records when the kernel kills a container for going over its memory limit; kept in the pod's `lastState` until the next restart replaces it.
+- **Access token**: the short-lived (about one hour) credential sent on each API call; a server gets a fresh one by trading its refresh token at the provider's token endpoint.
+- **Ports and adapters**: code depends on a small interface (the port, e.g. `photo_store` with `put`/`get`/`trash`) and each backend is one implementation of it (an adapter: Drive, a test fake, later S3), so swapping a vendor touches one module.
+- **`drive.file` scope**: a Google OAuth permission that lets an app see only the Drive files it created itself, not the rest of the account's Drive.
+- **Personal mode (Google OAuth client)**: a client that works only for its creator's own Google account, so it needs no Google review and its refresh tokens do not expire after 7 days; the choice cannot be undone.
+- **Consent flow (loopback)**: a one-off script opens the provider's consent page in a browser and listens on `localhost` for the redirect that carries the code it trades for a refresh token.
+- **Trash vs permanent delete (Drive)**: trashing a file hides it but keeps it, still counting against storage, for 30 days, and it can be untrashed; `files.delete` removes it at once with no undo.
+- **`respx`**: a library that intercepts `httpx` requests in tests and answers with recorded responses, so an HTTP adapter is tested without the real service.
+- **Canary check**: a small real operation (put, get and trash one test file) run on a schedule against the live dependency, so a broken credential or outage shows up before a User hits it.
