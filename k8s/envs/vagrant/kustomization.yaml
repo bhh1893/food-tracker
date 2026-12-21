@@ -12,6 +12,6 @@ components:
 # CI rewrites newTag on each merge (ADR 0016). All zeros until the first image is pushed.
 images:
   - name: ghcr.io/bhh1893/health-tracker-api
-    newTag: "6e8f4b49236cda464a1bfe94c3a8be4f9ad5d5b6"
+    newTag: "6bc0a66eaffb90346b6dfe7c4c2af5cd4d406e79"
   - name: ghcr.io/bhh1893/health-tracker-web
-    newTag: "287d456c58487c26c115efbd309681499aafd21b"
+    newTag: "6bc0a66eaffb90346b6dfe7c4c2af5cd4d406e79"
