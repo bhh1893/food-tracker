@@ -1,7 +1,7 @@
-"""The Food, Exercise and Restaurant Catalogs (ADR 0006, ADR 0008, ADR 0012).
+"""The Food and Restaurant Catalogs (ADR 0006, ADR 0008, ADR 0012).
 
-The three share a table shape and every rule, so one router factory serves all of them and
-a fix to the duplicate logic cannot reach only two. `Catalog` holds what differs.
+Both share a table shape and every rule, so one router factory serves them and a fix to the
+duplicate logic cannot reach only one. `Catalog` holds what differs.
 """
 
 from collections.abc import Callable, Mapping
@@ -140,7 +140,7 @@ RestaurantCategoryInput = Annotated[
 
 class RestaurantRef(CatalogRef):
     """How a Restaurant Meal points at its Restaurants: with the Category, so a Meal is drawn
-    without asking for each Restaurant. Foods and Exercises keep the plain CatalogRef."""
+    without asking for each Restaurant. Foods keep the plain CatalogRef."""
 
     category: RestaurantCategory
 
@@ -222,14 +222,14 @@ class Catalog:
     item: str
     label: str
     model: type[CatalogItem]
-    # Registers PUT and PATCH, whose bodies differ: a Food has more to write than a name.
+    # Registers PUT and PATCH, whose bodies differ: each Catalog has its own fields to write.
     add_writes: Callable[[APIRouter, Catalog], None]
     # One row: the item's newest use. `c` is the Catalog row. Sorted by (day, occurred_at),
     # not occurred_at alone, because that is the order the indexes hold (ADR 0012).
     last_use: str
     # What the table holds beyond the shared columns, and how a row becomes the model.
-    columns: tuple[str, ...] = ()
-    from_row: Callable[[Mapping[Any, Any]], CatalogItem] = CatalogItem.model_validate
+    columns: tuple[str, ...]
+    from_row: Callable[[Mapping[Any, Any]], CatalogItem]
 
 
 def select_items(
@@ -436,11 +436,8 @@ def put_item(
         ),
         {"id": item_id, "user": user},
     ).scalar_one_or_none()
-    if current == body.name:
-        # A retry of a PUT that already landed: the name has nothing to check.
-        if not values:
-            return load_item(session, catalog, user, item_id)
-    else:
+    # Unchanged, as on a retry of a PUT that already landed: the name has nothing to check.
+    if current != body.name:
         reject_duplicates(session, catalog, user, item_id, body.name, body.allow_similar)
 
     columns = "".join(f", {column}" for column in values)
@@ -527,33 +524,6 @@ def patch_item(
 
 def put_responses(catalog: Catalog) -> dict[int | str, dict[str, Any]]:
     return {201: {"model": catalog.model, "description": "Created."}, **problems(404, 409)}
-
-
-def add_name_writes(router: APIRouter, catalog: Catalog) -> None:
-    """PUT and PATCH for a Catalog whose items are a name and nothing else."""
-    label = catalog.label
-
-    @router.put(
-        "/{item_id}",
-        operation_id=f"put_{catalog.item}",
-        response_model=catalog.model,
-        description=f"Create a {label} at a client-generated UUIDv7, or replace its name.",
-        responses=put_responses(catalog),
-    )
-    def put(
-        item_id: UUID7, body: PutItem, response: Response, user: CurrentUser, session: DbSession
-    ) -> CatalogItem:
-        return put_item(session, catalog, user, item_id, body, response, {})
-
-    @router.patch(
-        "/{item_id}",
-        operation_id=f"patch_{catalog.item}",
-        response_model=catalog.model,
-        description=f"Rename, archive or unarchive a {label}.",
-        responses=problems(404, 409),
-    )
-    def patch(item_id: UUID, body: PatchItem, user: CurrentUser, session: DbSession) -> CatalogItem:
-        return patch_item(session, catalog, user, item_id, body, {})
 
 
 def add_restaurant_writes(router: APIRouter, catalog: Catalog) -> None:
@@ -697,20 +667,6 @@ CATALOGS = (
         """,
         columns=FOOD_COLUMNS,
         from_row=food_from_row,
-    ),
-    Catalog(
-        table="exercises",
-        item="exercise",
-        label="Exercise",
-        model=CatalogItem,
-        add_writes=add_name_writes,
-        last_use="""
-            SELECT e.day, e.occurred_at
-            FROM exercise_entries e
-            WHERE e.user_id = c.user_id AND e.exercise_id = c.id
-            ORDER BY e.day DESC, e.occurred_at DESC
-            LIMIT 1
-        """,
     ),
     Catalog(
         table="restaurants",

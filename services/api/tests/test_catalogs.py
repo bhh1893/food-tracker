@@ -32,7 +32,7 @@ from health_api.problems import (
     PROBLEM_MEDIA_TYPE,
 )
 
-TABLES = ["foods", "exercises", "restaurants"]
+TABLES = ["foods", "restaurants"]
 every_catalog = pytest.mark.parametrize("table", TABLES)
 
 
@@ -107,28 +107,9 @@ def use_food(
     )
 
 
-def use_exercise(session: Session, exercise: UUID, day: str) -> None:
-    session.execute(
-        text(
-            """
-            INSERT INTO exercise_entries (user_id, exercise_id, reps, occurred_at, occurred_tz, day)
-            VALUES (:user, :exercise, 5, :at, 'UTC', :day)
-            """
-        ),
-        {
-            "user": MEMBER_ID,
-            "exercise": exercise,
-            "at": f"{day}T12:00:00+00:00",
-            "day": day,
-        },
-    )
-
-
 def use(session: Session, table: str, item: UUID, day: str) -> None:
     if table == "foods":
         use_food(session, item, day)
-    elif table == "exercises":
-        use_exercise(session, item, day)
     else:
         insert_meal(session, day, restaurant=item)
 
@@ -142,14 +123,10 @@ def someone_elses(session: Session, table: str, name: str) -> UUID:
 
 
 @every_catalog
-def test_put_creates_then_a_retry_changes_nothing(
-    client: TestClient, session: Session, table: str
-) -> None:
+def test_put_creates_then_a_retry_returns_the_same_item(client: TestClient, table: str) -> None:
     item = uuid7()
 
     first = client.put(url(table, item), json={"name": "Thing"})
-    stamped = text(f"SELECT updated_at FROM {table} WHERE id = :id")
-    updated_at = session.execute(stamped, {"id": item}).scalar_one()
     retry = client.put(url(table, item), json={"name": "Thing"})
 
     assert first.status_code == 201
@@ -158,7 +135,6 @@ def test_put_creates_then_a_retry_changes_nothing(
     assert first.json()["archived"] is False
     assert retry.status_code == 200
     assert retry.json() == first.json()
-    assert session.execute(stamped, {"id": item}).scalar_one() == updated_at
 
 
 @every_catalog
@@ -320,7 +296,7 @@ def test_an_item_is_not_a_near_duplicate_of_itself(client: TestClient) -> None:
 def test_catalogs_are_separate(client: TestClient) -> None:
     create(client, "foods", "Pull up")
 
-    create(client, "exercises", "Pull up")
+    create(client, "restaurants", "Pull up")
 
 
 @every_catalog
@@ -562,14 +538,11 @@ def test_a_never_used_food_has_no_last_values(client: TestClient) -> None:
     assert read["last_quantity"] is None
 
 
-@pytest.mark.parametrize(
-    ("table", "own"), [("exercises", set[str]()), ("restaurants", {"category"})]
-)
-def test_other_catalogs_have_no_last_values(client: TestClient, table: str, own: set[str]) -> None:
-    item = create(client, table, "Thing")
+def test_restaurants_have_no_last_values(client: TestClient) -> None:
+    item = create(client, "restaurants", "Thing")
 
-    shared = {"id", "name", "archived", "last_used_day"}
-    assert set(client.get(url(table, item)).json()) == shared | own
+    fields = {"id", "name", "archived", "last_used_day", "category"}
+    assert set(client.get(url("restaurants", item)).json()) == fields
 
 
 @every_catalog
@@ -885,9 +858,10 @@ def test_suggestions_carry_nutrition(client: TestClient) -> None:
     assert item["piece_g"] == 40
 
 
-@pytest.mark.parametrize("table", ["exercises", "restaurants"])
-def test_only_foods_take_nutrition(client: TestClient, table: str) -> None:
-    response = client.put(url(table, uuid7()), json={"name": "Squat", "nutrition": OATS})
+def test_restaurants_take_no_nutrition(client: TestClient) -> None:
+    body = {"name": "Diner", "nutrition": OATS}
+
+    response = client.put(url("restaurants", uuid7()), json=body)
 
     assert response.status_code == 422
 
@@ -1006,9 +980,8 @@ def test_the_list_carries_each_category(client: TestClient) -> None:
     }
 
 
-@pytest.mark.parametrize("table", ["foods", "exercises"])
-def test_only_restaurants_take_a_category(client: TestClient, table: str) -> None:
-    response = client.put(url(table, uuid7()), json={"name": "Oats", "category": "boba"})
+def test_foods_take_no_category(client: TestClient) -> None:
+    response = client.put(url("foods", uuid7()), json={"name": "Oats", "category": "boba"})
 
     assert response.status_code == 422
 

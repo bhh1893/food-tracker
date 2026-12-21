@@ -32,10 +32,10 @@ from health_api.main import create_app
 
 pytestmark = pytest.mark.index_plans
 
-ENTRY_TABLES = {"meals", "food_entries", "meal_restaurants", "exercise_entries"}
+ENTRY_TABLES = {"meals", "food_entries", "meal_restaurants"}
 OWNER_SUBJECT = "owner"
 # Far enough above the small-table regime that a plan here means something.
-MIN_SEEDED_SETS = 1_000_000
+MIN_SEEDED_FOOD_ENTRIES = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -77,32 +77,15 @@ CASES = (
         "/meal-days?category=boba",
         ("meals_user_day", "meal_restaurants_user_restaurant"),
     ),
-    Case("Sets on a Day", "/exercise-entries?from={day}&to={day}", ("exercise_entries_user_day",)),
-    Case("Sets newest first", "/exercise-entries", ("exercise_entries_user_day",)),
-    Case(
-        "Sets next page", "/exercise-entries?cursor={entry_cursor}", ("exercise_entries_user_day",)
-    ),
-    Case(
-        "Sets of an Exercise",
-        "/exercise-entries?exercise_id={exercise}",
-        ("exercise_entries_user_exercise_day",),
-    ),
-    Case(
-        "Last N Sessions",
-        "/exercises/{exercise}/sessions",
-        ("exercise_entries_user_exercise_day",),
-    ),
     Case(
         "Day totals for a year",
         "/days?from={year_before}&to={day}",
         ("meals_user_day", "food_entries_meal"),
     ),
     Case("Recent Foods", "/foods", ("food_entries_user_food",)),
-    Case("Recent Exercises", "/exercises", ("exercise_entries_user_exercise_day",)),
     Case("Recent Restaurants", "/restaurants", ("meal_restaurants_user_restaurant",)),
     Case("Foods typeahead, short", "/foods?q=gr", ("foods_name_trgm",)),
     Case("Foods typeahead, typo", "/foods?q=chiken", ("foods_name_trgm",)),
-    Case("Exercises typeahead", "/exercises?q=barbel", ("exercises_user_name_key",)),
     Case("Restaurants typeahead", "/restaurants?q=kitchn", ("restaurants_user_name_key",)),
     Case(
         "Foods near-duplicate",
@@ -110,14 +93,6 @@ CASES = (
         ("foods_name_trgm",),
         method="PUT",
         body_name="{near_food}",
-        status=409,
-    ),
-    Case(
-        "Exercises near-duplicate",
-        "/exercises/{new_id}",
-        ("exercises_user_name_key",),
-        method="PUT",
-        body_name="{near_exercise}",
         status=409,
     ),
     Case(
@@ -194,18 +169,15 @@ def targets(api: TestClient, engine: Engine) -> dict[str, str]:
         return one(f"SELECT name || 's' FROM {table} WHERE user_id = :user ORDER BY name LIMIT 1")
 
     return {
-        "day": one("SELECT max(day) FROM exercise_entries WHERE user_id = :user"),
+        "day": one("SELECT max(day) FROM meals WHERE user_id = :user"),
         # The widest range GET /days takes.
-        "year_before": one("SELECT max(day) - 366 FROM exercise_entries WHERE user_id = :user"),
+        "year_before": one("SELECT max(day) - 366 FROM meals WHERE user_id = :user"),
         "meal": one("SELECT max(id::text) FROM meals WHERE user_id = :user AND kind = 'foods'"),
         "common_food": used("food_entries", "food_id", "DESC"),
         "rare_food": used("food_entries", "food_id", "ASC"),
-        "exercise": used("exercise_entries", "exercise_id", "DESC"),
         "meal_cursor": cursor("/meals"),
-        "entry_cursor": cursor("/exercise-entries"),
         "meal_day_cursor": cursor("/meal-days"),
         "near_food": near("foods"),
-        "near_exercise": near("exercises"),
         "near_restaurant": near("restaurants"),
         "new_id": str(uuid7()),
     }
@@ -266,9 +238,9 @@ def text_plan(connection: Connection, statement: Statement) -> str:
 
 def test_seed_is_at_full_scale(engine: Engine) -> None:
     with engine.connect() as connection:
-        sets = connection.execute(text("SELECT count(*) FROM exercise_entries")).scalar_one()
+        food_entries = connection.execute(text("SELECT count(*) FROM food_entries")).scalar_one()
 
-    assert sets > MIN_SEEDED_SETS
+    assert food_entries > MIN_SEEDED_FOOD_ENTRIES
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
