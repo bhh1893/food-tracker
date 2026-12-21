@@ -209,6 +209,42 @@ describe("Meals Recent Days", () => {
     expect(within(recentDays()).getByText(cafe.name)).toBeInTheDocument();
   });
 
+  // Color is never the only signal: whatever is pink also has an icon and a name.
+  it("draws only a Restaurant Day pink, and always with its icon and spoken label", async () => {
+    const mixed = daysAgo(1);
+    fakeMealDaysApi([
+      {
+        day: mixed,
+        meals: [...foodsDay(mixed).meals, ...restaurantDay(mixed).meals],
+      },
+      foodsDay(daysAgo(2)),
+    ]);
+    renderAt("/history", <HistoryScreen />);
+    await screen.findByRole("button", { name: /, dining$/ });
+
+    const blocks = rowButtons().map((button) => ({
+      pink: button.closest(".bg-restaurant-block") !== null,
+      green: button.closest(".bg-food-block") !== null,
+      // The chevron is one svg; each Category adds another.
+      icons: button.querySelectorAll("svg").length - 1,
+      label: button.getAttribute("aria-label"),
+    }));
+    expect(blocks).toEqual([
+      {
+        pink: true,
+        green: false,
+        icons: 1,
+        label: `${formatDayTitle(mixed)}, dining`,
+      },
+      {
+        pink: false,
+        green: true,
+        icons: 0,
+        label: formatDayTitle(daysAgo(2)),
+      },
+    ]);
+  });
+
   it("asks for the next cursor as the end scrolls into view, and stops at the last page", async () => {
     endAlwaysInView();
     const days = Array.from({ length: 45 }, (_, n) => foodsDay(daysAgo(n)));
