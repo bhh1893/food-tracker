@@ -27,7 +27,7 @@ Meal Photo bytes live in one folder in the owner's Google Drive, on the owner's 
 
 ### Storage
 
-- **One visible folder** in the owner's My Drive, `health-tracker-meal-photos`, holding every User's photos flat. It is not the hidden app-data folder, because files there cannot be trashed.
+- **One visible folder** in the owner's My Drive, `health-tracker-meal-photos`, holding every User's photos flat. It is not the hidden app-data folder, because files there cannot be trashed. The consent script creates it and prints its ID: under `drive.file`, `api` cannot see a folder made by hand.
 - **File names** are `<photo_id>-original`, `<photo_id>-view.jpg` and `<photo_id>-thumb.jpg`. Names are for a human browsing the folder and for finding an original before its row exists (below). Identity is the **Drive file ID**.
 - **All three objects are still stored** (ADR 0040): the original, the 2048 px view and the 512 px thumbnail.
 - **"Visible means saved" stands** (ADR 0036): `api` answers success only after Drive has acknowledged every file the request writes.
@@ -36,7 +36,7 @@ Meal Photo bytes live in one folder in the owner's Google Drive, on the owner's 
 ### The interface and the written exception
 
 - `api` code depends on one port, `photo_store`, with `put`, `get`, `trash`, `untrash`, `find_by_name` and `list`. A port is the interface; an adapter is one implementation of it.
-- **The Drive adapter** speaks the Drive REST API v3 through `httpx`: multipart upload (every object is under 5 MB except some originals, which use resumable upload), `files.get?alt=media` streamed back, and `files.update` with `trashed=true` to remove. It does not use `google-api-python-client` or `google-auth`, so "no provider SDKs" still holds.
+- **The Drive adapter** speaks the Drive REST API v3 through `httpx2`, already the repo's HTTP client in tests: multipart upload (every object is under 5 MB except some originals, which use resumable upload), `files.get?alt=media` streamed back, and `files.update` with `trashed=true` to remove. It does not use `google-api-python-client` or `google-auth`, so "no provider SDKs" still holds.
 - **The written exception:** `CLAUDE.md` says provider specifics live only in IaC. This adapter is the one place a vendor's own API lives in service code. It is allowed because Drive has no portable protocol, and it is fenced: no other module imports it, and the folder ID, client ID and token come from env vars. Moving to a cloud means writing an S3 adapter for the same port and copying the folder across. No caller changes.
 
 ### OAuth
@@ -76,7 +76,7 @@ Meal Photo bytes live in one folder in the owner's Google Drive, on the owner's 
 
 ### Network
 
-- **Egress:** `api`'s CiliumNetworkPolicy allows `toFQDNs` `www.googleapis.com` and `oauth2.googleapis.com` on 443, replacing the rule to Garage.
+- **Egress:** `api` gets its first CiliumNetworkPolicy for egress. Once a policy has an egress section, Cilium drops everything it does not list, for the whole pod, including the oauth2-proxy sidecar (ADR 0021). So it allows cluster DNS (with the `dns` rule `toFQDNs` needs), Postgres on 5432, and on 443 `www.googleapis.com` and `oauth2.googleapis.com` (Drive, and the sidecar's token and key endpoints) plus `accounts.google.com` (the sidecar's OIDC discovery at start). Without the last one, sign-in breaks at the next pod start.
 - **Timeouts:** each Drive call has an 8 s timeout. The view and thumbnail upload in parallel, so step 2 fits Envoy's 15 s.
 - **Errors:** a timeout, a Drive `5xx` or a rate-limit answer (`403 userRateLimitExceeded`, `429`) becomes `503`. `api` does not retry; the client's Retry does (ADR 0042).
 - **Latency (acceptance for the build ticket):** from the owner's phone on Wi-Fi, median upload of one photo under 3 s and median thumbnail load under 800 ms. If it fails, the next step is caching thumbnails in `api`, not returning to Garage.
@@ -84,16 +84,16 @@ Meal Photo bytes live in one folder in the owner's Google Drive, on the owner's 
 ### Tests and local development
 
 - Unit and API tests use an in-memory fake of `photo_store`.
-- The Drive adapter is tested against recorded HTTP responses with `respx`.
+- The Drive adapter is tested against recorded HTTP responses with `httpx2`'s built-in `MockTransport`. `respx` supports only `httpx`.
 - CI never holds the token and never calls Drive.
-- The smoke Job runs a canary: put, get and trash a small file in the folder. It is the only automatic check against real Drive, and it runs at each deploy; between deploys the hourly sweep is the token's heartbeat (ADR 0045).
+- **A canary command, run by hand** after a rebuild, a token rotation or an adapter change: put, get and trash a small file in the folder. It is not in the smoke Job, because a Google outage would then fail deploys and `rebuild-cluster` while Meals still work, and the smoke Job mounts no Secret (ADR 0014). The hourly sweep is the token's automatic heartbeat (ADR 0045). A broken upload that leaves listing intact is found by using the app.
 
 ## Considered Options
 
 - **Stay on Garage.** Works today, needs no OAuth, and keeps the S3 contract with no exception. Rejected: the bytes stay on the PC twice, the dev VM volume has to grow, and the only off-dev-VM copy shares the PC's disk.
 - **Garage as the store, Drive as the backup copy.** Rejected: it adds a cloud and keeps every piece of local machinery.
 - **`rclone serve s3` on the dev VM in front of Drive.** `api` would keep speaking S3 and the "provider specifics only in IaC" rule would hold. Rejected: the command is marked experimental, it writes refreshed tokens back to a config file Kubernetes mounts read-only, and the dev VM stays in every photo's path.
-- **Google's Python client library.** Rejected: a provider SDK, and the four calls `api` needs plus a token refresh are a few dozen lines of `httpx`.
+- **Google's Python client library.** Rejected: a provider SDK, and the four calls `api` needs plus a token refresh are a few dozen lines of `httpx2`.
 - **Google Photos.** Rejected: the Library API has no delete for media items, which breaks hard deletes (ADR 0002).
 - **Google Cloud Storage.** It speaks S3, so no exception would be needed. Rejected: a separate paid product that cannot use the Google One storage.
 - **A service account.** Rejected: it cannot own files in a personal Drive.

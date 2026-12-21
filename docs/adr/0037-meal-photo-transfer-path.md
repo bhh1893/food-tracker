@@ -14,9 +14,9 @@ Every Meal Photo upload and download goes phone -> Cloudflare -> tunnel -> Envoy
 - **Retries are safe.** The client picks each photo's UUID and uploads with `PUT`. A repeat with the same ID returns the photo already stored and never makes a second one. The exact URL and status codes belong to [Meal Photo data model, API and deletes](https://github.com/bhh1893/health-tracker/issues/299).
 - **Download: streamed by `api`.** `GET` checks the session and ownership. Someone else's photo gets `404` "Missing, or not yours", as Meals do. `api` streams the file from Drive (`files.get?alt=media`) instead of loading it whole.
 - **Never in Cloudflare's cache.** Photo URLs have no file extension, so Cloudflare's by-extension default does not apply. Responses carry `Cache-Control: private, max-age=31536000, immutable`: Cloudflare must not store them, and the phone's browser may keep them, because a photo ID's bytes never change (replacing a photo makes a new ID). A Terraform Cache Rule bypasses the cache for `/api/*` as a second layer. A thumbnail, if [Processing a Meal Photo](https://github.com/bhh1893/health-tracker/issues/298) adds one, follows the same rules.
-- **Drive client: `httpx`** inside the `photo_store` adapter, with the folder ID, client ID and token from env vars (ADR 0046). Each Drive call has an 8 s timeout, and a timeout, a Drive `5xx` or a rate-limit answer becomes `503`.
+- **Drive client: `httpx2`** inside the `photo_store` adapter, with the folder ID, client ID and token from env vars (ADR 0046). Each Drive call has an 8 s timeout, and a timeout, a Drive `5xx` or a rate-limit answer becomes `503`.
 - **Timeouts unchanged.** Envoy's 15 s route timeout starts after the body has fully arrived, so it bounds processing plus the response. oauth2-proxy's 30 s and Cloudflare's limits stay at their defaults. An HTTPRoute `timeouts.request` is the fix if measurement says otherwise.
-- **`api` -> Drive is HTTPS to Google.** `api` gets a CiliumNetworkPolicy `toFQDNs` egress rule to `www.googleapis.com` and `oauth2.googleapis.com` on 443 only.
+- **`api` -> Drive is HTTPS to Google,** allowed by a CiliumNetworkPolicy `toFQDNs` rule on 443. The policy covers the whole pod, so it also lists what the sign-in sidecar and Postgres need (ADR 0046, "Network").
 
 ## Considered Options
 

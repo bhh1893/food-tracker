@@ -747,7 +747,7 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **Personal mode (Google OAuth client)**: a client that works only for its creator's own Google account, so it needs no Google review and its refresh tokens do not expire after 7 days; the choice cannot be undone.
 - **Consent flow (loopback)**: a one-off script opens the provider's consent page in a browser and listens on `localhost` for the redirect that carries the code it trades for a refresh token.
 - **Trash vs permanent delete (Drive)**: trashing a file hides it but keeps it, still counting against storage, for 30 days, and it can be untrashed; `files.delete` removes it at once with no undo.
-- **`respx`**: a library that intercepts `httpx` requests in tests and answers with recorded responses, so an HTTP adapter is tested without the real service.
+- **Mock transport**: a stand-in for the network layer of an HTTP client (`httpx2.MockTransport`) that answers requests with recorded responses, so an HTTP adapter is tested without the real service.
 - **Canary check**: a small real operation (put, get and trash one test file) run on a schedule against the live dependency, so a broken credential or outage shows up before a User hits it.
 - **WOFF2**: the compressed font file format browsers download; smaller than the TTF a desktop installs.
 - **`font-display: swap`**: a CSS setting that shows text at once in a fallback font and swaps in the web font when it arrives, so a slow download never hides the words.
