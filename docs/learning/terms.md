@@ -737,3 +737,7 @@ Tech terms defined while teaching, one line each. Domain language lives in `GLOS
 - **CSS scroll snap**: CSS that makes a scrolling box stop on whole items, which turns a sideways scroll into a one-photo-at-a-time swipe with no JavaScript.
 - **Postgres enum type**: a custom column type (`CREATE TYPE ... AS ENUM`) that only accepts listed values; adding a value needs `ALTER TYPE` and removing one means rebuilding the type, which is why a `CHECK` on `text` is often preferred.
 - **`sr-only`**: a Tailwind class that hides text visually but keeps it in the accessibility tree, so a screen reader still says what an icon means, e.g. "(drinks)" after a Restaurant name.
+- **Pull monitoring**: you go and look, by running a check; free to run but only as fresh as the habit of running it.
+- **Push monitoring (alerting)**: the system tells you, through an alert delivered by something like Alertmanager or ntfy; fresher, but one more service that itself needs watching.
+- **metrics-server**: the Kubernetes add-on that samples live CPU and memory per pod for `kubectl top`; it keeps no history.
+- **`OOMKilled`**: the reason Kubernetes records when the kernel kills a container for going over its memory limit; kept in the pod's `lastState` until the next restart replaces it.
