@@ -25,9 +25,7 @@ def test_seed_loads_into_the_real_schema(owner_engine: Engine) -> None:
 
         meals = connection.execute(text("SELECT count(*) FROM meals")).scalar_one()
         food_entries = connection.execute(text("SELECT count(*) FROM food_entries")).scalar_one()
-        sets = connection.execute(text("SELECT count(*) FROM exercise_entries")).scalar_one()
         connection.rollback()
 
     assert meals == TINY.users * TINY.days * 3
     assert food_entries > meals
-    assert sets > 0

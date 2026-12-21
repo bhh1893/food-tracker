@@ -117,14 +117,11 @@ A_DAY = "2026-01-01"
 
 # Fixed ids, so the tables below can name them. The ids are A's; B's are generated.
 FOOD = "019a0000-0000-7000-8000-0000000000a1"
-EXERCISE = "019a0000-0000-7000-8000-0000000000a2"
 RESTAURANT = "019a0000-0000-7000-8000-0000000000a3"
 MEAL = "019a0000-0000-7000-8000-0000000000a4"
-EXERCISE_ENTRY = "019a0000-0000-7000-8000-0000000000a5"
-A_IDS = (FOOD, EXERCISE, RESTAURANT, MEAL, EXERCISE_ENTRY)
+A_IDS = (FOOD, RESTAURANT, MEAL)
 
 B_FOOD = "019a0000-0000-7000-8000-0000000000b1"
-B_EXERCISE = "019a0000-0000-7000-8000-0000000000b2"
 
 
 def meal_body(food: str) -> dict[str, Any]:
@@ -135,35 +132,26 @@ def meal_body(food: str) -> dict[str, Any]:
     }
 
 
-def entry_body(exercise: str) -> dict[str, Any]:
-    return {**OCCURRED, "exercise_id": exercise, "reps": 5}
-
-
 # Each route that takes an id: A's id to aim it at, and the valid bodies B sends there. B's
 # bodies point at B's own Catalog items and use names B has not taken, so the only thing wrong
 # with B's request is whose id it names. A new id route fails test_every_id_route_is_covered
 # until it is added here.
 ID_ROUTES: dict[str, tuple[str, dict[str, dict[str, Any]]]] = {
     "/api/v1/foods/{item_id}": (FOOD, {"PUT": {"name": "Rice"}, "PATCH": {"name": "Rice"}}),
-    "/api/v1/exercises/{item_id}": (EXERCISE, {"PUT": {"name": "Row"}, "PATCH": {"name": "Row"}}),
     "/api/v1/restaurants/{item_id}": (
         RESTAURANT,
         {"PUT": {"name": "Diner"}, "PATCH": {"name": "Diner"}},
     ),
     "/api/v1/meals/{meal_id}": (MEAL, {"PUT": meal_body(B_FOOD)}),
-    "/api/v1/exercise-entries/{entry_id}": (EXERCISE_ENTRY, {"PUT": entry_body(B_EXERCISE)}),
-    "/api/v1/exercises/{exercise_id}/sessions": (EXERCISE, {}),
 }
 
 # Each list, Day and search route: a query that finds A's rows when A asks. The same query
 # from B must find none. A new one fails test_every_collection_route_is_covered until added.
 COLLECTION_ROUTES: dict[str, dict[str, str]] = {
     "/api/v1/foods": {"q": "A food", "include_archived": "true"},
-    "/api/v1/exercises": {"q": "A exercise", "include_archived": "true"},
     "/api/v1/restaurants": {"q": "A restaurant", "include_archived": "true"},
     "/api/v1/meals": {"food_id": FOOD},
     "/api/v1/meal-days": {"q": "A food"},
-    "/api/v1/exercise-entries": {"exercise_id": EXERCISE},
     "/api/v1/days": {"from": A_DAY, "to": A_DAY},
 }
 # Shared with every User by design (ADR 0014): the one exemption.
@@ -185,17 +173,14 @@ def test_every_collection_route_is_covered() -> None:
 
 @pytest.fixture
 def two_members(anonymous_client: TestClient, session: Session) -> TestClient:
-    """A owns one of everything, B owns a Food and an Exercise to point its bodies at."""
+    """A owns one of everything, B owns a Food to point its bodies at."""
     insert_user(session, "member-a", "member")
     insert_user(session, "member-b", "member")
     for path, body, who in (
         (f"/api/v1/foods/{FOOD}", {"name": "A food"}, A),
-        (f"/api/v1/exercises/{EXERCISE}", {"name": "A exercise"}, A),
         (f"/api/v1/restaurants/{RESTAURANT}", {"name": "A restaurant"}, A),
         (f"/api/v1/meals/{MEAL}", meal_body(FOOD), A),
-        (f"/api/v1/exercise-entries/{EXERCISE_ENTRY}", entry_body(EXERCISE), A),
         (f"/api/v1/foods/{B_FOOD}", {"name": "Lentils"}, B),
-        (f"/api/v1/exercises/{B_EXERCISE}", {"name": "Squat"}, B),
     ):
         anonymous_client.put(path, json=body, headers=who).raise_for_status()
     return anonymous_client
@@ -207,10 +192,8 @@ def a_snapshot(client: TestClient) -> list[Any]:
         client.get(f"/api/v1/{path}/{row_id}", headers=A).json()
         for path, row_id in (
             ("foods", FOOD),
-            ("exercises", EXERCISE),
             ("restaurants", RESTAURANT),
             ("meals", MEAL),
-            ("exercise-entries", EXERCISE_ENTRY),
         )
     ]
 

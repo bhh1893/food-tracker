@@ -27,7 +27,9 @@ ROLES = ("pending", "member", "admin")
 # Tables whose rows point straight at a User. Entries need a Catalog item or a Meal, so a
 # User with none of these owns nothing. If a new table is missed here, the RESTRICT foreign
 # key still refuses the delete; this list only lets the command refuse before it asks.
-OWNED_TABLES = ("foods", "exercises", "restaurants", "meals", "role_changes")
+# `exercises` is left to that key on purpose: no query may name a table about to be dropped
+# (ADR 0047).
+OWNED_TABLES = ("foods", "restaurants", "meals", "role_changes")
 
 Confirm = Callable[[], bool]
 

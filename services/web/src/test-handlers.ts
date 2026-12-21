@@ -351,8 +351,8 @@ export function fakeMealApi(
   return { handlers, meals, foods: foodsById, puts, patches };
 }
 
-type CatalogItem = components["schemas"]["CatalogItem"] &
-  Partial<Pick<Food, "nutrition" | "piece_g">> & {
+type CatalogItem = CatalogRef &
+  Partial<Pick<Food, "last_used_day" | "nutrition" | "piece_g">> & {
     category?: RestaurantCategory;
   };
 type CatalogTable = "foods" | "restaurants";

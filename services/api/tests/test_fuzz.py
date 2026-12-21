@@ -27,26 +27,21 @@ from health_api.rate_limits import RATE_LIMIT_ENV, WRITE_RATE_LIMIT_ENV
 pytestmark = pytest.mark.fuzz
 
 FOOD = "019a0000-0000-7000-8000-0000000000f1"
-EXERCISE = "019a0000-0000-7000-8000-0000000000f2"
 RESTAURANT = "019a0000-0000-7000-8000-0000000000f3"
 FOODS_MEAL = "019a0000-0000-7000-8000-0000000000f4"
 RESTAURANT_MEAL = "019a0000-0000-7000-8000-0000000000f5"
-EXERCISE_ENTRY = "019a0000-0000-7000-8000-0000000000f6"
 NUTRITION = {"basis_g": 100, "kcal": 150, "protein_g": 10, "carbs_g": 20, "fat_g": 5}
 OCCURRED = {"occurred_at": "2026-01-01T12:00:00Z", "occurred_tz": "UTC"}
 
-REFERENCES = {"food_id": FOOD, "exercise_id": EXERCISE, "restaurant_id": RESTAURANT}
+REFERENCES = {"food_id": FOOD, "restaurant_id": RESTAURANT}
 # What a path ID can be pointed at, so reads see real rows and writes see conflicts.
 SEEDED_ROWS = {
     "/api/v1/foods/{item_id}": FOOD,
-    "/api/v1/exercises/{item_id}": EXERCISE,
-    "/api/v1/exercises/{exercise_id}/sessions": EXERCISE,
     "/api/v1/restaurants/{item_id}": RESTAURANT,
     "/api/v1/meals/{meal_id}": FOODS_MEAL,
-    "/api/v1/exercise-entries/{entry_id}": EXERCISE_ENTRY,
 }
 # Deleting these would free the Catalog items, and every later body reference would be a 422.
-KEEP_ROWS = {"/api/v1/meals/{meal_id}", "/api/v1/exercise-entries/{entry_id}"}
+KEEP_ROWS = {"/api/v1/meals/{meal_id}"}
 TIMEZONES = sorted(available_timezones())
 
 # `format: uuid7` is ours to explain: the generator only knows the older formats, and without
@@ -122,7 +117,6 @@ def api_schema(committing_client: TestClient, monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv(WRITE_RATE_LIMIT_ENV, "1000000/minute")
     for path, row_id, body in (
         ("foods", FOOD, {"name": "Fuzz food", "nutrition": NUTRITION, "piece_g": 50}),
-        ("exercises", EXERCISE, {"name": "Fuzz exercise"}),
         ("restaurants", RESTAURANT, {"name": "Fuzz restaurant"}),
         (
             "meals",
@@ -138,7 +132,6 @@ def api_schema(committing_client: TestClient, monkeypatch: pytest.MonkeyPatch) -
             RESTAURANT_MEAL,
             {**OCCURRED, "kind": "restaurant", "restaurant_id": RESTAURANT},
         ),
-        ("exercise-entries", EXERCISE_ENTRY, {**OCCURRED, "exercise_id": EXERCISE, "reps": 5}),
     ):
         committing_client.put(f"/api/v1/{path}/{row_id}", json=body).raise_for_status()
     # From app.openapi(), not a route: the app serves no /openapi.json (ADR 0014). CI checks
