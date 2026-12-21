@@ -12,6 +12,8 @@ status: accepted
 
 **Amended by ADR 0044:** the bar has four tabs, Home | History | Visuals | Profile, and `/dashboards` redirects to `/visuals`.
 
+**Amended by ADR 0047:** Home has no Exercise window, and `/exercise` is Not Found, not a redirect.
+
 ## Shape
 
 - **Routes.** Add keeps `/exercise` and `/meals`; `/` still lands on `/exercise`. History is `/history` (the dashboard) and `/history/search`. Profile is `/profile` and its sub-pages.

@@ -12,6 +12,8 @@ Browsing the past has two jobs, and v1 gives each its own surface. The two loggi
 
 **Amended by ADR 0033:** the Search screen is removed; History's Meals filter and required Exercise pick replace it. `/history/search` and `/search` redirect to `/history`.
 
+**Amended by ADR 0047:** the Exercise window and its Day pager are removed.
+
 ## Day pager (in the Exercise and Meals windows)
 
 - **Header:** `‹ Day ›`. ‹ steps back one Day, › steps forward and is disabled on Today. Tapping the date opens the phone's native date picker (`max` = today; no future Days). A banner, "Viewing a past Day, tap to jump to Today", shows whenever the viewed Day is not Today.

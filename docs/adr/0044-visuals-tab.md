@@ -8,6 +8,8 @@ The Dashboard (ADR 0024's tiles and charts) leaves History's collapsed section a
 
 Proposed, not accepted: written with the build, for review with the code.
 
+**Amended by ADR 0047:** the Meals | Exercise toggle and the Exercise pick are removed; Visuals shows Meals only.
+
 ## Shape
 
 - **Bar:** Home | History | Visuals | Profile, left to right. Visuals' icon is a trend line on axes, the one History's Dashboard row used. Each tab is 4.5rem wide (was 5rem), so four fit a 320 px phone.

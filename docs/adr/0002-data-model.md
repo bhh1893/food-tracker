@@ -10,6 +10,8 @@ Postgres holds one row per fact, owned by a user, with the database (not only th
 
 **Amended by ADR 0034:** `meals.restaurant_id` moves to a `meal_restaurants` table, so a Restaurant Meal holds one to ten Restaurants; "at least one Restaurant" becomes API-only, like "at least one Food Entry".
 
+**Amended by ADR 0047:** the `exercises` and `exercise_entries` tables are dropped.
+
 ## Shape
 
 - Tables: `users`; one table per Catalog (`foods`, `exercises`, `restaurants`); `meals`; `food_entries`; `exercise_entries`. No `sessions` table.

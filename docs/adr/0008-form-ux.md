@@ -14,6 +14,8 @@ status: accepted
 
 **Amended by ADR 0035:** a Restaurant's name is pink, not orange.
 
+**Amended by ADR 0047:** the Exercise window, its Session card and its sheets are removed.
+
 ## Shape
 
 - **Windows:** a segmented control switches Exercise and Meals. Both show the Day being viewed (today in v1). Restaurant is a mode inside the Meal sheet, not a third window: a Restaurant Meal is still a Meal.

@@ -18,6 +18,8 @@ Proposed, not accepted: it was written during the build, with the owner away, an
 
 **Amended by ADR 0035:** the chart's blue and orange become green (brown for Exercise) and pink, read from the theme's tokens.
 
+**Amended by ADR 0047:** the Exercise tab and its charts are removed.
+
 ## Shape
 
 ### The screen

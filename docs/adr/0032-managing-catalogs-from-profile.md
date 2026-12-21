@@ -6,6 +6,8 @@ status: accepted
 
 Logging a Meal and fixing a Food become two separate jobs done in two places. Add logs: a new Food is created from the combobox with no Nutrition, as before. Profile manages: a **Catalogs** section links to one page each for Foods, Restaurants and Exercises, where the User searches, creates, renames, archives and (for Foods) fills in Nutrition. The Food sheet moves from the Meal sheet to Profile, and the Restaurant Day calories setting moves from the History dashboard to Profile's Settings. Decided in [Managing Foods, Restaurants and Exercises from Profile](https://github.com/bhh1893/health-tracker/issues/221), on the map [Health Tracker v1: bottom navigation and Profile](https://github.com/bhh1893/health-tracker/issues/222). It amends ADR 0006, ADR 0023 and ADR 0024.
 
+**Amended by ADR 0047:** the Exercises page is removed; `/profile/exercises` is Not Found.
+
 ## Shape
 
 ### Pages
