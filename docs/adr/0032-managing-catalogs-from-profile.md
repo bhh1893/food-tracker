@@ -8,6 +8,8 @@ Logging a Meal and fixing a Food become two separate jobs done in two places. Ad
 
 **Amended by ADR 0047:** the Exercises page is removed; `/profile/exercises` is Not Found.
 
+**Amended by ADR 0048:** Profile and the Catalog pages take the brown panel and blocks.
+
 ## Shape
 
 ### Pages

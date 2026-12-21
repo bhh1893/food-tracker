@@ -6,6 +6,8 @@ status: accepted
 
 On the Meal card in the Home tab's Meals window, a Meal's photos are a row of small square thumbnails. Upload progress and failures show on the thumbnail they belong to, not in a separate tray or status line. The Meal sheet edits the same strip. Decided in [Meal Photos in the Meals window](https://github.com/bhh1893/health-tracker/issues/302) by trying three variants on a phone ([prototype branch](https://github.com/bhh1893/health-tracker/tree/prototype/meal-photos/services/web/prototype-meal-photos)), on the map [Health Tracker v1: Meal Photos](https://github.com/bhh1893/health-tracker/issues/292). Builds on ADR 0008 (Day feed and sheets), 0038 (the sheet is a draft until Save) and 0040 (processing).
 
+**Amended by ADR 0048:** the thumbnail strip sits inside the Meal's color block.
+
 ## Shape
 
 - **Card:** under the Foods or Restaurants, a row of 64 px square thumbnails (cropped to fill), in photo order, scrolling sideways when it overflows. A Meal with no photos shows no row. The thumbnail image is ADR 0040's 512 px thumbnail, which leaves room for a bigger tile later.
