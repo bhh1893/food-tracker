@@ -1,5 +1,5 @@
 import pytest
-from migrate import alembic_upgrade
+from migrate import alembic_downgrade, alembic_upgrade
 from sqlalchemy import URL, Engine, create_engine, text
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
@@ -209,3 +209,71 @@ def test_boba_and_coffee_contract_moves_drinks_to_boba(empty_database: dict[str,
     owner.dispose()
 
     assert categories == {"Corner pub": "boba", "Diner": "ate_out", "Roaster": "coffee"}
+
+
+EXERCISE_TABLES = ("exercise_entries", "exercises")
+
+
+def exercise_schema(engine: Engine) -> dict[str, list[tuple[object, ...]]]:
+    """Columns, constraints, indexes and api_rw's grants: all that a downgrade must restore."""
+    queries = {
+        "columns": """
+            SELECT table_name, ordinal_position, column_name, data_type, is_nullable, column_default
+            FROM information_schema.columns WHERE table_name = ANY(:tables) ORDER BY 1, 2
+        """,
+        "constraints": """
+            SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid)
+            FROM pg_constraint WHERE conrelid::regclass::text = ANY(:tables) ORDER BY 1, 2
+        """,
+        "indexes": """
+            SELECT tablename, indexname, indexdef
+            FROM pg_indexes WHERE tablename = ANY(:tables) ORDER BY 1, 2
+        """,
+        "grants": """
+            SELECT table_name, privilege_type FROM information_schema.role_table_grants
+            WHERE grantee = 'api_rw' AND table_name = ANY(:tables) ORDER BY 1, 2
+        """,
+    }
+    with engine.connect() as connection:
+        return {
+            part: [
+                tuple(row) for row in connection.execute(text(sql), {"tables": [*EXERCISE_TABLES]})
+            ]
+            for part, sql in queries.items()
+        }
+
+
+def test_drop_exercise_deletes_the_tables_and_downgrade_restores_them_empty(
+    empty_database: dict[str, URL],
+) -> None:
+    """0010 drops tables that hold rows, and its downgrade brings back all but the rows."""
+    alembic_upgrade(empty_database["app"], "0009")
+    owner = create_engine(empty_database["app"])
+    with owner.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO foods (user_id, name) SELECT id, 'Rice' FROM users;
+                INSERT INTO exercises (user_id, name) SELECT id, 'Squat' FROM users;
+                INSERT INTO exercise_entries
+                    (user_id, exercise_id, reps, occurred_at, occurred_tz, day)
+                SELECT user_id, id, 5, now(), 'UTC', current_date FROM exercises;
+                """
+            )
+        )
+    before = exercise_schema(owner)
+    assert all(before.values())
+
+    alembic_upgrade(empty_database["app"], "0010")
+
+    assert not any(exercise_schema(owner).values())
+    with owner.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM foods")) == 1
+
+    alembic_downgrade(empty_database["app"], "0009")
+
+    assert exercise_schema(owner) == before
+    with owner.connect() as connection:
+        for table in EXERCISE_TABLES:
+            assert connection.scalar(text(f"SELECT count(*) FROM {table}")) == 0
+    owner.dispose()

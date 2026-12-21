@@ -8,7 +8,7 @@ Every v1 query gets exactly one btree whose column order matches its `WHERE` and
 
 At one user's real volume (about 1,100 Meals and 7,000 Sets a year) Postgres reads a whole table in under a millisecond and the planner correctly ignores indexes. They are justified by multi-user readiness (ADR 0002) and verified on synthetic data, not on real data.
 
-**Amended by ADR 0047:** the `exercises` and `exercise_entries` indexes go with their tables.
+**Amended by ADR 0047:** the `exercises` and `exercise_entries` indexes go with their tables, dropped in migration `0010`. The Exercise rows below are a record; `0012-plans.md` was regenerated without them on 2026-12-21.
 
 ## Shape
 
