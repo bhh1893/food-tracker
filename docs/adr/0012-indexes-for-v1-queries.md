@@ -8,6 +8,8 @@ Every v1 query gets exactly one btree whose column order matches its `WHERE` and
 
 At one user's real volume (about 1,100 Meals and 7,000 Sets a year) Postgres reads a whole table in under a millisecond and the planner correctly ignores indexes. They are justified by multi-user readiness (ADR 0002) and verified on synthetic data, not on real data.
 
+**Amended by ADR 0047:** the `exercises` and `exercise_entries` indexes go with their tables.
+
 ## Shape
 
 - **Range feeds (keyset):** `meals (user_id, day, occurred_at, id)` and `exercise_entries (user_id, day, occurred_at, id)`, all ascending; newest-first reads the same index backwards. No separate `(user_id, day)` index (it is a prefix).

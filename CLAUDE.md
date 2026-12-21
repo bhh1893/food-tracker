@@ -1,6 +1,6 @@
 # health-tracker
 
-Personal food and exercise tracker, built as a training ground. The user is growing toward an L4 (stretch: L5) software engineer.
+Personal food tracker, built as a training ground. The user is growing toward an L4 (stretch: L5) software engineer.
 
 ## Priorities (in order)
 
@@ -12,7 +12,7 @@ When 1 and 2 conflict, slow down and teach. Never trade understanding for speed 
 
 ## Product in one paragraph
 
-From a mobile website, the user logs a meal or strength exercise through a structured form (food, quantity, unit; exercise, sets, reps, weight). The client sends that structured data to the server, which validates it. Later the user queries it: "all exercises today", "all food on 2026-11-03".
+From a mobile website, the user logs a meal through a structured form (food, quantity, unit). The client sends that structured data to the server, which validates it. Later the user queries it: "all food today", "all food on 2026-11-03".
 
 ## Hard constraints
 
@@ -54,7 +54,7 @@ The user does not write code but must understand everything they look at. Follow
 
 - **Planning before building.** Large efforts run through the `wayfinder` skill: a map issue plus decision tickets. Do not start building while the relevant decisions are still open.
 - **ADRs.** Every significant decision gets an Architecture Decision Record in `docs/adr/NNNN-title.md` (context, decision, alternatives, consequences).
-- **Two glossaries.** `GLOSSARY.md` (root) holds domain language only (Meal Entry, Set), no technology. `docs/learning/terms.md` holds tech terms defined while teaching, one line each.
+- **Two glossaries.** `GLOSSARY.md` (root) holds domain language only (Meal, Food Entry), no technology. `docs/learning/terms.md` holds tech terms defined while teaching, one line each.
 - **Small PRs** with a description that explains the why, even though the user is the only reviewer.
 - **Tests and lint pass** before calling anything done. Fix flaky tests and lint failures when found, even if unrelated.
 

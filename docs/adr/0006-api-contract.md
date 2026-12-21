@@ -20,6 +20,8 @@ The v1 API is a JSON REST API under `/api/v1`, described by the generated OpenAP
 
 **Amended by ADR 0033:** new `GET /meal-days?from&to&q&cursor&limit`, a page of whole Days with their Meals, newest first, filtered by Food or Restaurant name.
 
+**Amended by ADR 0047:** the Exercise operations leave v1, a one-time exception to "within v1 only additive changes".
+
 ## Shape
 
 - **Resources:**

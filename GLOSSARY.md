@@ -1,27 +1,19 @@
 # Health Tracker
 
-Personal log of what the user ate and which strength exercises they did, queryable by day.
+Personal log of what the user ate, queryable by day.
 
-## Entries
-
-**Entry**:
-One logged record of something the user ate or did. Either a Food Entry or an Exercise Entry.
-_Avoid_: Log, post, record
+## Logging
 
 **Food Entry**:
 A quantity of one Food, in grams or a count, eaten as part of a Meal.
 _Avoid_: Food item, ingredient
 
-**Exercise Entry**:
-One Set of one Exercise: reps, and weight in pounds of external load (none for pure bodyweight).
-_Avoid_: Workout, set log
-
 **Occurred At**:
-The moment the eating or exercise actually happened. Editable by the user. Food Entries share their Meal's Occurred At.
+The moment the eating actually happened. Editable by the user. Food Entries share their Meal's Occurred At.
 _Avoid_: Timestamp, date
 
 **Logged At**:
-The moment the system received the Entry. Set by the server, never edited.
+The moment the system received the Meal. Set by the server, never edited.
 _Avoid_: Created, submitted
 
 **Day**:
@@ -34,10 +26,6 @@ _Avoid_: Date (ambiguous across timezones)
 A numbered, optionally labelled eating occasion within a Day. Holds either Food Entries or one to ten Restaurants, never both.
 _Avoid_: Breakfast/lunch/dinner as identifiers (they are only labels)
 
-**Session**:
-All Exercise Entries for one Exercise on one Day. Derived, never started or ended by the user.
-_Avoid_: Workout (a workout spans several Exercises)
-
 **Meal Photo**:
 A picture the user attached to one of their Meals, kept only as part of that Meal's record. A Meal of either kind holds up to ten. The picture is kept as the User picked it, as well as in the sizes the app shows. Private to its owner, and deleted with its Meal.
 _Avoid_: Image, upload, attachment
@@ -48,10 +36,6 @@ _Avoid_: Image, upload, attachment
 The user's growing list of distinct Foods. Every Food Entry refers to one Food in it.
 _Avoid_: Food list
 
-**Exercise Catalog**:
-The user's growing list of distinct strength Exercises. Every Exercise Entry refers to one Exercise in it.
-_Avoid_: Movement list
-
 **Restaurant Catalog**:
 The user's growing list of distinct Restaurants. A Restaurant Meal refers to one or more Restaurants in it.
 _Avoid_: Place, venue
@@ -61,7 +45,7 @@ What a Restaurant is for: dining, boba, coffee or dessert. Set per Restaurant, d
 _Avoid_: Type, tag
 
 **Archived**:
-A Catalog item hidden from suggestions because the user no longer wants it offered, while past Entries that refer to it keep showing it.
+A Catalog item hidden from suggestions because the user no longer wants it offered, while past Meals that refer to it keep showing it.
 _Avoid_: Deleted, removed
 
 ## Nutrition
@@ -97,7 +81,7 @@ _Avoid_: Partial day, missing day
 ## People
 
 **User**:
-A person with an account. Owns their own Catalogs and Entries; no User sees another's.
+A person with an account. Owns their own Catalogs and Meals; no User sees another's.
 _Avoid_: Client, client ID (those name the app, not a person), account holder
 
 **Role**:
@@ -117,7 +101,7 @@ The Role every new User starts with. Signed up but not yet approved; can do noth
 _Avoid_: None, unverified, inactive
 
 **Member**:
-A User approved to log and query their own Entries.
+A User approved to log and query their own Meals.
 _Avoid_: User (as a Role name; User is the person)
 
 **Admin**:

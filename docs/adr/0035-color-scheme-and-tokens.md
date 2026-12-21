@@ -6,6 +6,8 @@ status: accepted
 
 `web` moves from teal on white to four colors: pink, green, cream white and brown. Each color has a meaning, so a glance says what a thing is about. Every color is a design token (a named variable for a role) defined once in `services/web/src/index.css`. It amends ADR 0024, ADR 0031 and ADR 0033, whose teal, white and orange are replaced, and the orange Restaurant name in ADR 0008.
 
+**Amended by ADR 0047:** brown no longer stands for Exercise or its chart line.
+
 ## Shape
 
 ### What each color means

@@ -10,6 +10,8 @@ History becomes one screen per kind that answers both "what happened?" and "how 
 
 **Amended by ADR 0044:** the Dashboard section and `dash` leave History for the Visuals tab; History is the pinned frame and Recent Days.
 
+**Amended by ADR 0047:** the Meals | Exercise toggle and the Exercise pick are removed; History shows Meals only.
+
 ## Shape
 
 ### One screen, one URL
