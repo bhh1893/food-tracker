@@ -89,8 +89,8 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 });
 
 const VIEWS = [
-  { id: "chart", label: "chart" },
-  { id: "table", label: "table" },
+  { id: "chart", label: "Chart" },
+  { id: "table", label: "Table" },
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
 
@@ -148,9 +148,11 @@ export function TrendChart({
   const scale = dense ? 0.6 : 1;
 
   return (
-    <figure className="flex flex-col gap-2 rounded-3xl border border-edge bg-card p-4">
+    <figure className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <figcaption className="font-display font-semibold">{title}</figcaption>
+        <figcaption className="font-display text-xl font-semibold">
+          {title}
+        </figcaption>
         <Segments
           label={`${title} view`}
           options={VIEWS}

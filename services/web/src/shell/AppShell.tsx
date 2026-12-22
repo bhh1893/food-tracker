@@ -28,9 +28,13 @@ const ICONS: Record<Tab, ReactNode> = {
   home: (
     <path d="M11.3 2.6a1 1 0 0 1 1.4 0l8.6 7.6a1.5 1.5 0 0 1 .5 1.1V20a2 2 0 0 1-2 2H15v-6.5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1V22H4.2a2 2 0 0 1-2-2v-8.7a1.5 1.5 0 0 1 .5-1.1Z" />
   ),
-  // The area under a rising trend line: how it is going.
+  // Three bars of a chart: how it is going.
   visuals: (
-    <path d="M2.5 14.5 8 8.5l5 4.5 8.5-9.5V20a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 20Z" />
+    <>
+      <rect x="3" y="12" width="5" height="9" rx="2" />
+      <rect x="9.5" y="3" width="5" height="18" rx="2" />
+      <rect x="16" y="8" width="5" height="13" rx="2" />
+    </>
   ),
   profile: (
     <>
@@ -88,7 +92,7 @@ export function AppShell() {
         aria-label="Tabs"
         className={`sticky bottom-0 z-40 rounded-t-4xl pb-(--tab-bar-lift) ${panelTone[tone]}`}
       >
-        <div className="mx-auto grid h-(--tab-bar-height) max-w-md grid-cols-4 px-2">
+        <div className="mx-auto grid h-(--tab-bar-height) max-w-md grid-cols-4 px-2 pt-2">
           {TABS.map(({ id, label, root }) => {
             const isActive = id === active;
             return (
@@ -97,15 +101,15 @@ export function AppShell() {
                 // Tapping the tab you are on resets it to its root.
                 to={isActive ? root : memory[id]}
                 aria-current={isActive ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 text-xs font-semibold"
+                className="flex flex-col items-center justify-center gap-0.5 font-display text-sm font-semibold"
               >
                 <span
-                  className={`rounded-full px-4 py-1 ${isActive ? PILLS[tone] : ""}`}
+                  className={`flex h-9 w-15 items-center justify-center rounded-full ${isActive ? PILLS[tone] : ""}`}
                 >
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
-                    className="size-6"
+                    className="size-6.5"
                     fill="currentColor"
                   >
                     {ICONS[id]}

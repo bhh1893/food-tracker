@@ -19,6 +19,14 @@ export const panelTone: Record<PanelTone, string> = {
 // A soft color block in the page: a Meal, a Day, a Profile section. It owns color,
 // corners and padding, never what goes inside it. Classes rather than a component,
 // because each block is a different element: an article, a list item, a form.
+// A dark button on the panel: the Panel's own button color.
+export const buttonFill: Record<PanelTone, string> = {
+  food: "bg-food-button",
+  restaurant: "bg-restaurant-button",
+  profile: "bg-action",
+  unknown: "bg-action",
+};
+
 const block = "rounded-3xl p-4";
 export const blockClass: Record<Tone, string> = {
   food: `${block} bg-food-block text-on-food`,

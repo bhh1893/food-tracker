@@ -20,7 +20,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 import { uuidv7 } from "../lib/uuidv7";
 import type { Catalog, CatalogItem, CatalogRef } from "./catalogs";
-import { EXACT_DUPLICATE, NEAR_DUPLICATE } from "./nameClash";
+import { EXACT_DUPLICATE, NEAR_DUPLICATE } from "./nameClashProblem";
 import { useCreateItem, useSuggestions, useUnarchiveItem } from "./queries";
 
 const DEBOUNCE_MS = 150;

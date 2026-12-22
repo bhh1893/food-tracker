@@ -32,9 +32,7 @@ describe("DayPager", () => {
   it("treats a future Day in the URL as Today", () => {
     renderAt("/meals?day=2999-01-01", <DayPager />);
 
-    expect(
-      screen.getByText(`Today, ${formatDay(today())}`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(formatDay(today()))).toBeInTheDocument();
   });
 
   it("jumps to a picked Day and keeps other params", () => {
@@ -69,14 +67,14 @@ describe("DayPager", () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 7, 23, 59), toFake: ["Date"] });
     try {
       renderAt("/meals", <DayPager />);
-      expect(screen.getByText("Today, Sat Nov 7")).toBeInTheDocument();
+      expect(screen.getByText("Sat Nov 7")).toBeInTheDocument();
 
       vi.setSystemTime(new Date(2026, 10, 8, 7, 0));
       act(() => {
         document.dispatchEvent(new Event("visibilitychange"));
       });
 
-      expect(screen.getByText("Today, Sun Nov 8")).toBeInTheDocument();
+      expect(screen.getByText("Sun Nov 8")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

@@ -29,8 +29,8 @@ export function MainButton({
   return (
     <Button
       {...props}
-      className={`rounded-2xl font-semibold text-on-fill data-disabled:bg-disabled data-pressed:brightness-90 ${
-        large ? "px-2 py-4 text-lg" : "p-3 text-base"
+      className={`rounded-full font-display font-semibold text-on-fill data-disabled:bg-disabled data-pressed:brightness-90 ${
+        large ? "px-2 py-4 text-lg" : "px-5 py-3 text-base"
       } ${FILLS[tone]} ${className}`}
     />
   );

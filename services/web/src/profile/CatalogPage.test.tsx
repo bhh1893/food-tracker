@@ -159,7 +159,7 @@ describe("a Catalog page", () => {
       name: /Chicken breast/,
     });
     expect(withLabel).toHaveTextContent(
-      "165 cal per 100 g · P 31 g · C 0 g · F 3.6 g",
+      "165 cal per 100 g P 31 g · C 0 g · F 3.6 g",
     );
     const without = within(list).getByRole("button", { name: /Rice/ });
     expect(without).toHaveTextContent("No nutrition yet");

@@ -19,7 +19,7 @@ import { CategoryChips } from "../catalog/CategoryChips";
 import { categoryName } from "../catalog/restaurantCategory";
 import { RestaurantSheet } from "../catalog/RestaurantSheet";
 import { CategoryIcon } from "../components/CategoryIcon";
-import { chipClass, fieldClass } from "../components/formStyles";
+import { chipClass, fieldBoxClass } from "../components/formStyles";
 import { MainButton } from "../components/MainButton";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { blockClass } from "../components/tones";
@@ -69,16 +69,32 @@ export function CatalogPage({ catalog }: CatalogPageProps) {
     <main className="flex min-h-[calc(100dvh-var(--tab-bar-footprint))] flex-col">
       {/* Pinned, so the search and filters stay in reach on a long list. */}
       <Panel title={catalog.plural} pinned>
-        <input
-          type="search"
-          aria-label={`Search ${catalog.plural}`}
-          placeholder="Name contains"
-          className={fieldClass}
-          value={filters.q}
-          onChange={({ target }) => {
-            update({ q: target.value });
-          }}
-        />
+        <div
+          className={`flex items-center ${fieldBoxClass} rounded-full focus-within:ring-2 focus-within:ring-action`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="ml-4 size-5 shrink-0 text-faint"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            aria-label={`Search ${catalog.plural}`}
+            placeholder="Name contains"
+            className="w-full min-w-0 bg-transparent p-3 text-base outline-none"
+            value={filters.q}
+            onChange={({ target }) => {
+              update({ q: target.value });
+            }}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-2">
           {hasNutrition && (
@@ -194,14 +210,14 @@ function Results({ catalog, all, filters, onOpen }: ResultsProps) {
           {items.map((item) => (
             <li key={item.id}>
               <Button
-                className={`flex w-full flex-col items-start gap-1 text-left font-sans font-normal data-pressed:brightness-95 ${blockClass.profile}`}
+                className={`flex w-full flex-col items-stretch gap-1 text-left font-sans font-normal data-pressed:brightness-95 ${blockClass.profile}`}
                 onPress={() => {
                   onOpen(item);
                 }}
               >
                 <span className="flex max-w-full flex-wrap items-center gap-2">
                   {/* Breaks inside a word only when the name has no space to break at. */}
-                  <span className="min-w-0 text-base font-semibold wrap-anywhere">
+                  <span className="min-w-0 font-display text-lg font-semibold wrap-anywhere">
                     {item.name}
                   </span>
                   {item.category !== undefined && (
@@ -229,16 +245,20 @@ function NutritionLine({ item }: { item: CatalogItem }) {
   const { nutrition } = item;
   if (nutrition == null) {
     return (
-      <span className="rounded-full bg-warn-soft px-2 text-sm text-warn-ink">
+      <span className="self-start rounded-full bg-warn-soft px-2 text-sm text-warn-ink">
         No nutrition yet
       </span>
     );
   }
   return (
-    <span className="text-sm">
-      {String(nutrition.kcal)} cal per {grams(nutrition.basis_g)} · P{" "}
-      {grams(nutrition.protein_g)} · C {grams(nutrition.carbs_g)} · F{" "}
-      {grams(nutrition.fat_g)}
+    <span className="flex flex-wrap justify-between gap-x-3 text-sm">
+      <span className="font-semibold">
+        {String(nutrition.kcal)} cal per {grams(nutrition.basis_g)}
+      </span>{" "}
+      <span>
+        P {grams(nutrition.protein_g)} · C {grams(nutrition.carbs_g)} · F{" "}
+        {grams(nutrition.fat_g)}
+      </span>
     </span>
   );
 }

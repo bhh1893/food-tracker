@@ -17,7 +17,7 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
           className={`flex flex-col-reverse rounded-3xl p-4 ${color}`}
         >
           <dt className="text-sm">{label}</dt>
-          <dd className="font-display text-3xl font-semibold">{value}</dd>
+          <dd className="font-display text-4xl font-semibold">{value}</dd>
         </div>
       ))}
     </dl>
