@@ -31,16 +31,23 @@ export function VisualsScreen() {
     <main>
       {/* Pinned like History's frame (ADR 0033). No Back link: Visuals is the tab's
           root, and the bar leaves it. */}
-      <Panel title="Visuals" pinned>
+      <Panel
+        title="Visuals"
+        aside={
+          <RangeSelect
+            value={range}
+            onChange={(next) => {
+              // Replace, not push: the phone's Back should leave Visuals, not undo
+              // each tap.
+              setParams(toRangeParams(next), { replace: true });
+            }}
+            className="w-32 shrink-0"
+            hideLabel
+          />
+        }
+        pinned
+      >
         <Average totals={totals.data} />
-        <RangeSelect
-          value={range}
-          onChange={(next) => {
-            // Replace, not push: the phone's Back should leave Visuals, not undo
-            // each tap.
-            setParams(toRangeParams(next), { replace: true });
-          }}
-        />
       </Panel>
 
       <div className="mx-auto flex max-w-md flex-col gap-4 p-4">
@@ -71,15 +78,14 @@ function Average({ totals }: { totals: DayTotal[] | undefined }) {
   const average = summary?.averageKcal ?? null;
   return (
     <section aria-label="Average per Day">
-      <p className="text-sm font-semibold">Average per Day</p>
       <BigNumber
         value={average === null ? "–" : formatWhole(average)}
         unit="cal"
       />
-      <p className="text-sm">
+      <p className="font-semibold">
         {summary === undefined
           ? "\u00a0"
-          : `over ${String(summary.days)} ${summary.days === 1 ? "day" : "days"}`}
+          : `average per Day, over ${String(summary.days)} ${summary.days === 1 ? "day" : "days"}`}
       </p>
     </section>
   );

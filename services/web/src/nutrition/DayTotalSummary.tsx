@@ -5,7 +5,7 @@ import {
   type RestaurantCategory,
 } from "../catalog/restaurantCategory";
 import { BigNumber } from "../components/BigNumber";
-import { formatMacros, formatWhole, type DayTotal } from "./totals";
+import { formatWhole, type DayTotal } from "./totals";
 
 // A deep link: the URL carries the filter, so the Foods page opens already showing
 // only the Foods that need a label (ADR 0032). Back returns to this Day.
@@ -34,16 +34,19 @@ export function DayTotalSummary({
         <p className="font-display text-5xl leading-none font-semibold">
           Cheat day
         </p>
-        <ul className="flex flex-wrap gap-2">
-          {categories.map((category) => (
-            <li
-              key={category}
-              className="rounded-full bg-card px-3 py-1 text-sm font-semibold"
-            >
-              {categoryName(category)}
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="mr-auto">Not tracking calories.</p>
+          <ul className="flex flex-wrap gap-2">
+            {categories.map((category) => (
+              <li
+                key={category}
+                className="rounded-full bg-card px-3 py-1 text-sm font-semibold"
+              >
+                {categoryName(category)}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     );
   }
@@ -60,8 +63,7 @@ export function DayTotalSummary({
           </Link>
         )}
       </div>
-      {/* Null macros are unknown, not zero: "0 g" would be a false number. */}
-      <p>{formatMacros(total) ?? "Macros: no data"}</p>
+      <Macros total={total} />
       {total.incomplete && (
         <p className="text-sm">
           Some Foods have no Nutrition or Piece Weight yet, so the real total is
@@ -69,5 +71,30 @@ export function DayTotalSummary({
         </p>
       )}
     </section>
+  );
+}
+
+// Null macros are unknown, not zero: "0 g" would be a false number.
+function Macros({ total }: { total: DayTotal }) {
+  const { protein_g, carbs_g, fat_g } = total;
+  if (protein_g === null || carbs_g === null || fat_g === null) {
+    return <p>Macros: no data</p>;
+  }
+  const macros = [
+    { name: "protein", grams: protein_g },
+    { name: "carbs", grams: carbs_g },
+    { name: "fat", grams: fat_g },
+  ];
+  return (
+    <p className="flex flex-wrap gap-x-5">
+      {macros.map(({ name, grams }) => (
+        <span key={name}>
+          <span className="font-display text-xl font-semibold">
+            {formatWhole(grams)} g
+          </span>{" "}
+          {name}{" "}
+        </span>
+      ))}
+    </p>
   );
 }

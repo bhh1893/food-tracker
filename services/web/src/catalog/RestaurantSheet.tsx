@@ -16,7 +16,7 @@ import {
 } from "./catalogs";
 import { ItemActions } from "./ItemActions";
 import { NameClash } from "./NameClash";
-import { nameClashOf } from "./nameClash";
+import { nameClashOf } from "./nameClashProblem";
 import { useCatalogItem, useCreateItem, useRenameItem } from "./queries";
 import {
   CATEGORIES,

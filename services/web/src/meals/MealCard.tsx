@@ -25,9 +25,11 @@ export function MealCard({ meal, onEdit }: MealCardProps) {
       className={blockClass[meal.kind === "restaurant" ? "restaurant" : "food"]}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="min-w-0 flex-1 text-lg wrap-break-word">{name}</h3>
+        <h3 className="min-w-0 flex-1 font-display text-xl font-semibold wrap-break-word">
+          {name}
+        </h3>
         {meal.kind === "foods" && !meal.total.incomplete && (
-          <p className="shrink-0 font-display text-lg font-semibold">
+          <p className="shrink-0 text-sm font-semibold">
             {formatKcal(meal.total.kcal)}
           </p>
         )}

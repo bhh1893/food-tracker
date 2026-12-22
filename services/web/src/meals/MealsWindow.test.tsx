@@ -163,7 +163,7 @@ describe("the Day total", () => {
 
     const total = await dayTotal();
     expect(total).toHaveTextContent("2,130 cal");
-    expect(total).toHaveTextContent("P 120 g · C 250 g · F 70 g");
+    expect(total).toHaveTextContent("120 g protein 250 g carbs 70 g fat");
     expect(total).not.toHaveTextContent("Incomplete");
     expect(total).not.toHaveTextContent("dining");
   });
@@ -232,7 +232,7 @@ describe("the Day total", () => {
     expect(total).not.toHaveTextContent(
       RESTAURANT_DAY_KCAL.toLocaleString("en-US"),
     );
-    expect(total).not.toHaveTextContent(" cal");
+    expect(total).not.toHaveTextContent(/\d cal\b/);
     expect(total).not.toHaveTextContent("Macros");
     expect(total).not.toHaveTextContent("Incomplete");
   });
@@ -417,7 +417,11 @@ describe("adding a Meal", () => {
     );
     await userEvent.click(save());
 
-    expect(await card("Meal")).toHaveTextContent("Taco Stand · Noodle Bar");
+    expect(
+      within(await card("Meal"))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Taco Stand", "Noodle Bar"]);
     expect(api.puts[0]?.body).toEqual(
       expect.objectContaining({
         kind: "restaurant",

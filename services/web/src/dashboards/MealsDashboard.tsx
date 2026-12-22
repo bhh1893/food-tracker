@@ -83,13 +83,13 @@ function Charts({ totals, from, to }: ChartsProps) {
       <StatTiles
         stats={[
           {
-            label: "restaurant",
+            label: "restaurant Days",
             value: String(summary.restaurantDays),
             color: "bg-restaurant-block text-on-restaurant",
           },
           {
             // Tan, "read with care": these Days pull the average down.
-            label: "incomplete",
+            label: "incomplete Days",
             value: String(summary.incompleteDays),
             color: "bg-warn-soft text-warn-ink",
           },

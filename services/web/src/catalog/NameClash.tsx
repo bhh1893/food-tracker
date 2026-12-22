@@ -1,7 +1,7 @@
 import { Button } from "react-aria-components";
 
 import type { CatalogRef } from "./catalogs";
-import type { NameClash as Clash } from "./nameClash";
+import type { NameClash as Clash } from "./nameClashProblem";
 
 interface NameClashProps {
   clash: Clash;

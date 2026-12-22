@@ -11,7 +11,7 @@ interface BigNumberProps {
 export function BigNumber({ value, unit }: BigNumberProps) {
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 font-display font-semibold">
-      <span className="text-6xl leading-none">{value}</span>{" "}
+      <span className="text-7xl leading-none tracking-tight">{value}</span>{" "}
       <span className="text-2xl">{unit}</span>
     </p>
   );

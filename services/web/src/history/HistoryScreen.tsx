@@ -32,12 +32,8 @@ export function HistoryScreen() {
       {/* Pinned down to the filters while the Days scroll under it (ADR 0033). No
           Back link: History is the tab's root, and the bar leaves it. */}
       <Panel
-        title={
-          <>
-            {/* Decoration, so the empty alt keeps the heading's name "History". */}
-            <img src="/favicon.svg" alt="" className="inline size-7" /> History
-          </>
-        }
+        title="History"
+        aside={<img src="/favicon.svg" alt="" className="size-10 shrink-0" />}
         pinned
       >
         {/* The Range is as wide as its longest option, so none is cut off, and the

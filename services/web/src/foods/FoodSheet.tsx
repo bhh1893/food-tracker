@@ -18,7 +18,7 @@ import {
 } from "../catalog/catalogs";
 import { ItemActions } from "../catalog/ItemActions";
 import { NameClash } from "../catalog/NameClash";
-import { nameClashOf } from "../catalog/nameClash";
+import { nameClashOf } from "../catalog/nameClashProblem";
 import { Sheet } from "../components/Sheet";
 import { ClearIcon } from "../components/ClearIcon";
 import { NumberField, TextField } from "../components/Fields";

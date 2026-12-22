@@ -97,7 +97,7 @@ const viewSwitch = (title: string) =>
 // that is what these tests read. TrendChart.test.tsx checks the marks themselves.
 async function tableRows(title: string) {
   await userEvent.click(
-    within(await viewSwitch(title)).getByRole("radio", { name: "table" }),
+    within(await viewSwitch(title)).getByRole("radio", { name: "Table" }),
   );
   const table = screen.getByRole("table", { name: title });
   return within(table)
@@ -180,8 +180,8 @@ describe("the Meals Dashboard", () => {
     await viewSwitch("Calories per Day");
     const legend = screen.getAllByRole("list")[0];
     expect(legend).toHaveTextContent(/^restaurantincomplete$/);
-    expect(tile("restaurant")).toHaveTextContent("1");
-    expect(tile("incomplete")).toHaveTextContent("1");
+    expect(tile("restaurant Days")).toHaveTextContent("1");
+    expect(tile("incomplete Days")).toHaveTextContent("1");
 
     const rows = await tableRows("Calories per Day");
 

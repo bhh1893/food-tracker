@@ -1,6 +1,6 @@
 import { ToggleButton } from "react-aria-components";
 
-import { chipClass } from "../components/formStyles";
+import { categoryChipClass } from "../components/formStyles";
 import { CATEGORIES, type RestaurantCategory } from "./restaurantCategory";
 
 interface CategoryChipsProps {
@@ -15,7 +15,7 @@ export function CategoryChips({ value, onChange }: CategoryChipsProps) {
   return CATEGORIES.map(({ id, label }) => (
     <ToggleButton
       key={id}
-      className={chipClass}
+      className={categoryChipClass}
       isSelected={value === id}
       onChange={(selected) => {
         onChange(selected ? id : null);

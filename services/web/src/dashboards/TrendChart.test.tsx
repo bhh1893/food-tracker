@@ -94,10 +94,10 @@ describe("the view switch", () => {
       { day: day(0), value: 2000 },
       { day: day(1), value: 900, hollow: true },
     ]);
-    expect(screen.getByRole("radio", { name: "chart" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Chart" })).toBeChecked();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("radio", { name: "table" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Table" }));
 
     expect(container.querySelector("svg.recharts-surface")).toBeNull();
     // The legend explains marks on the chart, so it leaves with it.

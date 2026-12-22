@@ -20,7 +20,7 @@ import { Chevron } from "../components/Chevron";
 import { LoadMore } from "../components/LoadMore";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { blockClass } from "../components/tones";
-import { formatDayTitle } from "./dayTitle";
+import { dayTitleParts, formatDayTitle } from "./dayTitle";
 import type { DayPage } from "./queries";
 
 const buttonClass =
@@ -154,6 +154,7 @@ interface DayBlockProps {
 // say the same, so nobody has to tell pink from green.
 export function DayBlock({ day, categories = [], children }: DayBlockProps) {
   const title = formatDayTitle(day);
+  const { weekday, date } = dayTitleParts(day);
   const spoken = [title, ...categories.map(categoryName)].join(", ");
   const tone = categories.length > 0 ? "restaurant" : "food";
   return (
@@ -163,24 +164,27 @@ export function DayBlock({ day, categories = [], children }: DayBlockProps) {
         <Button
           slot="trigger"
           // Spoken as "Friday (11/13/26), dining": the spans alone would run
-          // together. The colon is visual only, so the label leaves it out.
+          // together.
           aria-label={spoken}
           // The negative margin undoes the block's padding and p-4 puts it back
           // inside the button, so a tap anywhere on a closed block opens it.
           className="-m-4 flex w-[calc(100%+2rem)] items-center gap-2 rounded-3xl p-4 text-left data-pressed:bg-card/50"
         >
-          <span>{title}:</span>
+          <span className="font-display text-xl font-semibold">{weekday}</span>
+          <span className="text-sm font-semibold">{date}</span>
           {/* The icons carry no text: the button's label names each one. The
               negative margin keeps a block with icons as tall as one without. */}
-          {categories.map((category) => (
-            <span
-              key={category}
-              className="-my-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-card"
-            >
-              <CategoryIcon category={category} />
-            </span>
-          ))}
-          <span className="ml-auto">
+          <span className="ml-auto flex gap-1.5">
+            {categories.map((category) => (
+              <span
+                key={category}
+                className="-my-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-card"
+              >
+                <CategoryIcon category={category} />
+              </span>
+            ))}
+          </span>
+          <span>
             <Chevron className="text-inherit" />
           </span>
         </Button>

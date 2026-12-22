@@ -39,6 +39,8 @@ status: accepted
 
 ### Screens
 
+The mockups for each screen are in [docs/design](../design/README.md).
+
 - **Home:** the panel holds the Day, the pager, the calories as the largest thing on screen, and the macros. A past Day adds **Go to Today**. A Restaurant Day says "Cheat day" and names its Categories instead of a number. An Incomplete Day keeps its tan link and explanation.
 - **Meals are blocks,** green for Foods and pink for Restaurants. A Food Meal shows its calories, which the API already returns as the Meal's `total`. When that total is Incomplete it shows no number, since a partial one would read as the whole. Meal Photos (ADR 0042) sit inside the block.
 - **Add Food and Add Restaurant carry equal weight,** both dark, as ADR 0035 intended.
